@@ -143,8 +143,8 @@ def tr_flag(h=60):
     d.polygon([(sx + (sr if k % 2 == 0 else sr * .382) * math.cos(math.pi + k * math.pi / 5), cy + (sr if k % 2 == 0 else sr * .382) * math.sin(math.pi + k * math.pi / 5)) for k in range(10)], fill='white')
     return im
 
-def build(out='storyboard-2b-arrivals-board-v3.jpg'):
-    hall, walk, doors, key, drive = (img(n) for n in ('hall', 'walk', 'doors', 'key-shirt-v2', 'drive'))
+def build(out='storyboard-2b-arrivals-board-v4.jpg'):
+    hall, walk, doors, key, drive = (img(n) for n in ('hall', 'walk-board', 'doors', 'key-shirt-v1', 'drive'))
     HOOK = 'رحلات كثيرة… مؤجّلة'
     f1 = board_full(hall, board(rows_with(IST_WAIT), flip_row=1, seed=3)); ink(f1, HOOK, 360, 80)
     f2 = board_full(hall, board(rows_with(IST_LAND), hi=1)); ink(f2, HOOK, 360, 80)
@@ -158,7 +158,7 @@ def build(out='storyboard-2b-arrivals-board-v3.jpg'):
     fr = [(f1, '0:00 – 0:02', 'الهوك: لوحة الوصول', 'كل الرحلات DELAYED · سطر إسطنبول يقلّب', 'صوت: طقطقة الحروف + صدى الصالة'),
           (f2, '0:02 – 0:04', 'ISTANBUL · LANDED', 'السطر الثاني يتلوّن ويُحاط بالبرتقالي', 'صوت: توقّف الحروف + «دينغ» الوصول'),
           (f4, '0:04 – 0:07.5', 'CALL & RENT · READY', 'تحت إسطنبول · شريط أخضر ونقطة تومض', 'صوت: تكتكة سريعة + نغمة قوية'),
-          (walk, '0:07.5 – 0:10', 'نفس المسافر يمشي بثقة', 'وجهه ظاهر · نفس اللبس والشنطة', 'صوت: عجلات الحقيبة وخطوات'),
+          (walk, '0:07.5 – 0:10', 'نفس المسافر يمشي بثقة', 'وجهه ظاهر · خلفه نفس اللوحة', 'صوت: عجلات الحقيبة وخطوات'),
           (doors, '0:10 – 0:12', 'الأبواب تنفتح', 'الـ i20 الحمراء تنتظر بالخارج', 'صوت: انزلاق الباب الآلي'),
           (key, '0:12 – 0:14.5', 'تسليم المفتاح', 'نفس المسافر · موظّفنا من الخلف', 'صوت: رنّة المفتاح + صفّارة الفتح'),
           (drive, '0:14.5 – 0:16.5', 'الانطلاق من المطار', 'برج المراقبة وعلم تركيا', 'صوت: المحرك + ذروة الموسيقى'),
