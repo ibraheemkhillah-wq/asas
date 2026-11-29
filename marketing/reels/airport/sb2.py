@@ -28,6 +28,46 @@ def hero_tile(ch):
     d.line((0, TH // 2, TW, TH // 2), fill=(150, 66, 24), width=2)
     return t
 
+def tile2(ch, fg, top, bot, line=(8, 8, 10)):
+    TW, TH = S.TW_, S.TH_; t = Image.new('RGBA', (TW, TH), (0, 0, 0, 0)); d = ImageDraw.Draw(t)
+    d.rounded_rectangle((0, 0, TW - 1, TH - 1), radius=5, fill=bot); d.rounded_rectangle((0, 0, TW - 1, TH // 2), radius=5, fill=top)
+    if ch.strip(): d.text((TW / 2, TH / 2 + 1), ch, font=S.MONO, fill=fg, anchor='mm')
+    d.line((0, TH // 2, TW, TH // 2), fill=line, width=2); return t
+
+def board3(rows, hi, ready, style):
+    """shot-3 options for the CALL&RENT READY row, all in the board's own language
+    A: 'now boarding' green band + blinking dot · B: inverse amber flaps · C: orange/green letters + ▶ marker"""
+    TW, TH, G = S.TW_, S.TH_, S.GAPC
+    n = sum(COLS); bw = n * TW + (n - 1) * 3 + G + 60; bh = 150 + len(rows) * (TH + 16) + 30
+    b = Image.new('RGBA', (bw, bh), (10, 11, 13, 255)); d = ImageDraw.Draw(b)
+    d.rectangle((0, 0, bw - 1, bh - 1), outline=(60, 62, 68), width=4)
+    d.text((30, 56), '✈ ARRIVALS', font=ImageFont.truetype(MONO, 44), fill=AMBER, anchor='lm')
+    d.text((bw - 30, 58), 'الوصول', font=F(B.AR_BLACK, 46), fill=AMBER, anchor='rm', direction='rtl', language='ar')
+    hx = [30, 30 + COLS[0] * (TW + 3) + G]
+    for lbl, xx in zip(('FROM', 'STATUS'), hx): d.text((xx, 116), lbl, font=ImageFont.truetype(MONO, 24), fill=(150, 150, 150), anchor='lm')
+    for r, (city, status, sc) in enumerate(rows):
+        y = 142 + r * (TH + 16)
+        if r == hi: d.rounded_rectangle((14, y - 10, bw - 14, y + TH + 10), radius=10, fill=(40, 30, 14), outline=OR, width=5)
+        if r == ready:
+            if style == 'A': d.rounded_rectangle((8, y - 10, bw - 8, y + TH + 10), radius=8, fill=(16, 70, 40))
+            if style == 'C': d.rounded_rectangle((8, y - 10, bw - 8, y + TH + 10), radius=8, fill=(34, 36, 42))
+        for ci, (txt, ncol) in enumerate(zip((city, status), COLS)):
+            txt = txt.ljust(ncol)[:ncol]
+            for k, ch in enumerate(txt):
+                if r == ready and style == 'A': t = tile2(ch, (255, 255, 255) if ci == 0 else (120, 255, 170), (34, 110, 66), (24, 92, 54))
+                elif r == ready and style == 'B': t = tile2(ch, (16, 18, 22), (255, 206, 110), AMBER)
+                elif r == ready and style == 'C': t = tile2(ch, OR if ci == 0 else GREEN, (40, 42, 48), (30, 32, 37))
+                else: t = S.tile(ch, (AMBER if r != hi else (255, 255, 255)) if ci == 0 else sc)
+                b.alpha_composite(t, (hx[ci] + k * (TW + 3), y))
+        if r == ready and style == 'A':
+            cx = bw - 34; cy = y + TH // 2; gl = Image.new('RGBA', b.size, (0, 0, 0, 0))
+            ImageDraw.Draw(gl).ellipse((cx - 22, cy - 22, cx + 22, cy + 22), fill=(90, 255, 150, 220)); b.alpha_composite(gl.filter(ImageFilter.GaussianBlur(8)))
+            d.ellipse((cx - 11, cy - 11, cx + 11, cy + 11), fill=(170, 255, 200))
+        if r == ready and style == 'C':
+            d.polygon([(10, y + 8), (10, y + TH - 8), (26, y + TH // 2)], fill=OR)
+            d.text((bw - 30, y + TH // 2), '✓', font=ImageFont.truetype(MONO, 54), fill=GREEN, anchor='rm')
+    return b
+
 def board2(rows, flip_row=None, seed=0, hi=None, hero=None):
     """hi = thin orange outline (ISTANBUL LANDED); hero = glowing orange row (CALL&RENT READY)"""
     rng = np.random.default_rng(seed); TW, TH, G = S.TW_, S.TH_, S.GAPC
