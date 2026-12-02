@@ -64,7 +64,7 @@ STYLE = 'neon'
 
 def design():
     src = Image.open(os.path.join(HERE, 'drift.jpg')).convert('RGBA').resize((W*K, H*K), Image.LANCZOS)
-    DY = 110                                                         # the whole scene sits lower: car and 2027 move down
+    DY = 170                                                         # the whole scene sits lower: car and 2027 move down
     cv = Image.new('RGBA', src.size); cv.paste(src, (0, DY*K))
     cv.paste(src.crop((0, 0, W*K, DY*K)).transpose(Image.FLIP_TOP_BOTTOM), (0, 0))
     y0, h, w, gap = 360 + DY, 290, 186, 40; x = (W - (4*w + 3*gap))/2
@@ -107,24 +107,25 @@ def design():
         m = Image.new('L', cv.size, 0); m.paste(lg.split()[3], (x*K, y*K)); return lg, m, lh
     OR = (255, 118, 28)
     f = F(AR_BLACK, 50); t = 'نهنئكم بحلول عام'; u, dn, wt = ink(t, f); yb = 330 + u
-    tm = text_mask(t, f, (W/2, yb)); lg, lm, lh = logo_mask(sv.LOGO_NAVY, 70, 1128, 250)
+    LW = 260; LX = round((W - LW)/2)
+    tm = text_mask(t, f, (W/2, yb)); lg, lm, lh = logo_mask(sv.LOGO_NAVY, LX, 60, LW)
     if STYLE == 'neon':
         glow(tm, OR, OR, kc=1.0, k1=0.55, k2=0.30, k3=0.10)
-        glow(lm, N, (255, 160, 90), kc=0.0, k1=0.0, k2=0.30, k3=0.12); cv.alpha_composite(lg, (70*K, 1128*K))
+        glow(lm, N, (255, 160, 90), kc=0.0, k1=0.0, k2=0.30, k3=0.12); cv.alpha_composite(lg, (LX*K, 60*K))
     elif STYLE == 'navy':
         glow(tm, N, (255, 150, 70), kc=1.0, k1=0.0, k2=0.45, k3=0.22)
-        glow(lm, N, (255, 150, 70), kc=0.0, k1=0.0, k2=0.40, k3=0.20); cv.alpha_composite(lg, (70*K, 1128*K))
+        glow(lm, N, (255, 150, 70), kc=0.0, k1=0.0, k2=0.40, k3=0.20); cv.alpha_composite(lg, (LX*K, 60*K))
     else:                                                            # white-hot LED, same as the 2027 tube
         glow(tm, OR, OR, kc=1.0, k1=0.85, k2=0.45, k3=0.15, white_core=0.85)
         glow(lm, OR, OR, kc=1.0, k1=0.85, k2=0.45, k3=0.15, white_core=0.85)
     head_b = yb + dn
     footer(cv, False)
-    print(STYLE, 'headline', 330, '-', round(head_b), '| logo', 1128, '-', 1128 + lh, '| digits', y0, '-', y0 + h, 'x', round(x), '-', round(x + 4*w + 3*gap))
+    print(STYLE, 'headline', 330, '-', round(head_b), '| logo', 60, '-', 60 + lh, '| digits', y0, '-', y0 + h, 'x', round(x), '-', round(x + 4*w + 3*gap))
     return cv
 
 
 if __name__ == '__main__':
     out = sys.argv[2]; os.makedirs(out, exist_ok=True)
     GLOW = (255, 118, 28)
-    for name in ('neon', 'navy', 'led'):
+    for name in ('navy',):
         STYLE = name; design().convert('RGB').save(os.path.join(out, f'ny27-drift-{name}.png'), optimize=True)
