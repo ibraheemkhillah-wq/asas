@@ -86,14 +86,23 @@ def design():
     img = img*(1 - a) + col*a
     img = img*(1 - hot[..., None]*0.9) + np.array([255, 252, 245], np.float32)*hot[..., None]*0.9
     cv = Image.fromarray(img.clip(0, 255).astype(np.uint8)).convert('RGBA')
-    wash(cv, [(lambda y: np.clip(1 - y/300, 0, 1)**1.2*0.55, (250, 252, 255))])
-    logo(cv)
-    d = D(cv); f = F(AR_BLACK, 56); t = 'نهنئكم بحلول عام'; u, dn, wt = ink(t, f); yb = 196 + u
-    ar(d, (W/2, yb), t, f, N, 'ms')
-    for s in (-1, 1):
-        xa = W/2 + s*(wt/2 + 24); d.line([(xa, yb - u*0.42), (xa + s*70, yb - u*0.42)], fill=O + (255,), width=3)
+    wash(cv, [(lambda y: np.clip(1 - y/420, 0, 1)**1.3*0.45, (250, 252, 255))])
+    # headline: larger, soft white halo, fine orange rules ending in small diamonds
+    f = F(AR_BLACK, 72); t = 'نهنئكم بحلول عام'; u, dn, wt = ink(t, f); yb = 250 + u
+    sv.halo(cv, [((W/2, yb), t, f, 'ms')], (255, 255, 255), r=20, alpha=1.5)
+    d = D(cv); ar(d, (W/2, yb), t, f, N, 'ms'); ym = yb - u*0.40
+    for sgn in (-1, 1):
+        xa = W/2 + sgn*(wt/2 + 30); xb = xa + sgn*110
+        d.line([(xa, ym), (xb, ym)], fill=O + (255,), width=3)
+        d.ellipse((xb + sgn*10 - 6, ym - 6, xb + sgn*10 + 6, ym + 6), fill=O + (255,))
+    head_b = yb + dn
+    # logo bottom left on the clean snow, opposite the car, with a soft contact shadow
+    lg = Image.open(sv.LOGO_NAVY).convert('RGBA'); lw = 330; lh = round(lw*lg.height/lg.width); lx, ly = 72, 1118
+    lg = lg.resize((lw*K, lh*K), Image.LANCZOS)
+    sh = Image.new('RGBA', lg.size, (30, 50, 80, 0)); sh.putalpha(lg.split()[3].point(lambda v: int(v*0.30)))
+    cv.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10*K)), (lx*K + 6*K, ly*K + 12*K)); cv.alpha_composite(lg, (lx*K, ly*K))
     footer(cv, False)
-    print('headline', 196, '-', round(yb + dn), '| digits', y0, '-', y0 + h, 'x', round(x), '-', round(x + 4*w + 3*gap))
+    print('headline', 250, '-', round(head_b), '| logo', 1118, '-', 1118 + lh, '| digits', y0, '-', y0 + h, 'x', round(x), '-', round(x + 4*w + 3*gap))
     return cv
 
 
