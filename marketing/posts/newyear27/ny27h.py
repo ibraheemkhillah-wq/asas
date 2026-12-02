@@ -59,6 +59,7 @@ def tracks(cv, paths):
 
 
 GLOW = (255, 120, 30)
+STYLE = 'neon'
 
 
 def design():
@@ -87,34 +88,43 @@ def design():
     img = img*(1 - hot[..., None]*0.9) + np.array([255, 252, 245], np.float32)*hot[..., None]*0.9
     cv = Image.fromarray(img.clip(0, 255).astype(np.uint8)).convert('RGBA')
     wash(cv, [(lambda y: np.clip(1 - y/420, 0, 1)**1.3*0.45, (250, 252, 255))])
-    def glass(box, r=30):
-        x0, y0, x1, y1 = [round(v*K) for v in box]
-        sh = Image.new('RGBA', cv.size, (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((x0, y0 + 14*K, x1, y1 + 14*K), radius=r*K, fill=(20, 40, 70, 70))
-        cv.alpha_composite(sh.filter(ImageFilter.GaussianBlur(20*K)))
-        bl = cv.crop((x0, y0, x1, y1)).filter(ImageFilter.GaussianBlur(14*K))
-        m = Image.new('L', bl.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, bl.width - 1, bl.height - 1), radius=r*K, fill=255)
-        cv.paste(bl, (x0, y0), m)
-        ov = Image.new('RGBA', cv.size, (0, 0, 0, 0)); ImageDraw.Draw(ov).rounded_rectangle((x0, y0, x1, y1), radius=r*K, fill=(255, 255, 255, 190), outline=(255, 255, 255, 255), width=3*K)
-        cv.alpha_composite(ov)
-    # headline on frosted glass
-    f = F(AR_BLACK, 62); t = 'نهنئكم بحلول عام'; u, dn, wt = ink(t, f)
-    pw, ph = wt + 120, u + dn + 92; px, py = W/2 - pw/2, 236
-    glass((px, py, px + pw, py + ph), r=34)
-    d = D(cv); yb = py + 36 + u; ar(d, (W/2, yb), t, f, N, 'ms')
-    d.rounded_rectangle((W/2 - 42, yb + dn + 16, W/2 + 42, yb + dn + 22), radius=3, fill=O + (255,))
-    head_b = py + ph
-    # logo on a matching glass card, bottom left on the clean snow
-    lg = Image.open(sv.LOGO_NAVY).convert('RGBA'); lw = 270; lh = round(lw*lg.height/lg.width)
-    cx0, cy0 = 64, 1108; cw, ch = lw + 70, lh + 56
-    glass((cx0, cy0, cx0 + cw, cy0 + ch), r=26)
-    cv.alpha_composite(lg.resize((lw*K, lh*K), Image.LANCZOS), (round((cx0 + 35)*K), round((cy0 + 28)*K)))
-    lh = ch
+    def glow(mask, core, halo, kc=1.0, k1=0.7, k2=0.4, k3=0.0, white_core=0.0):
+        nonlocal cv
+        M = np.asarray(mask).astype(np.float32)/255
+        h1 = gaussian_filter(M, 2.5*K); h2 = gaussian_filter(M, 9*K); h3 = gaussian_filter(M, 26*K)
+        h1, h2, h3 = h1/max(h1.max(), 1e-6), h2/max(h2.max(), 1e-6), h3/max(h3.max(), 1e-6)
+        img = np.asarray(cv.convert('RGB')).astype(np.float32)
+        ah = np.clip(k1*h1 + k2*h2 + k3*h3, 0, 1)[..., None]; img = img*(1 - ah) + np.array(halo, np.float32)*ah
+        ac = (M*kc)[..., None]; img = img*(1 - ac) + np.array(core, np.float32)*ac
+        if white_core:
+            wc = np.clip((np.asarray(Image.fromarray((M*255).astype(np.uint8)).filter(ImageFilter.MinFilter(2*K + 1))).astype(np.float32)/255)*1.2 - 0.2, 0, 1)[..., None]*white_core
+            img = img*(1 - wc) + np.array([255, 252, 246], np.float32)*wc
+        cv = Image.fromarray(img.clip(0, 255).astype(np.uint8)).convert('RGBA')
+    def text_mask(t, f, xy):
+        m = Image.new('L', cv.size, 0); ImageDraw.Draw(m).text((xy[0]*K, xy[1]*K), t, font=f.real, fill=255, anchor='ms', direction='rtl', language='ar'); return m
+    def logo_mask(path, x, y, lw):
+        lg = Image.open(path).convert('RGBA'); lh = round(lw*lg.height/lg.width); lg = lg.resize((lw*K, lh*K), Image.LANCZOS)
+        m = Image.new('L', cv.size, 0); m.paste(lg.split()[3], (x*K, y*K)); return lg, m, lh
+    OR = (255, 118, 28)
+    f = F(AR_BLACK, 50); t = 'نهنئكم بحلول عام'; u, dn, wt = ink(t, f); yb = 330 + u
+    tm = text_mask(t, f, (W/2, yb)); lg, lm, lh = logo_mask(sv.LOGO_NAVY, 70, 1128, 250)
+    if STYLE == 'neon':
+        glow(tm, OR, OR, kc=1.0, k1=0.55, k2=0.30, k3=0.10)
+        glow(lm, N, (255, 160, 90), kc=0.0, k1=0.0, k2=0.30, k3=0.12); cv.alpha_composite(lg, (70*K, 1128*K))
+    elif STYLE == 'navy':
+        glow(tm, N, (255, 150, 70), kc=1.0, k1=0.0, k2=0.45, k3=0.22)
+        glow(lm, N, (255, 150, 70), kc=0.0, k1=0.0, k2=0.40, k3=0.20); cv.alpha_composite(lg, (70*K, 1128*K))
+    else:                                                            # white-hot LED, same as the 2027 tube
+        glow(tm, OR, OR, kc=1.0, k1=0.85, k2=0.45, k3=0.15, white_core=0.85)
+        glow(lm, OR, OR, kc=1.0, k1=0.85, k2=0.45, k3=0.15, white_core=0.85)
+    head_b = yb + dn
     footer(cv, False)
-    print('headline', 236, '-', round(head_b), '| logo card', 1108, '-', 1108 + lh, '| digits', y0, '-', y0 + h, 'x', round(x), '-', round(x + 4*w + 3*gap))
+    print(STYLE, 'headline', 330, '-', round(head_b), '| logo', 1128, '-', 1128 + lh, '| digits', y0, '-', y0 + h, 'x', round(x), '-', round(x + 4*w + 3*gap))
     return cv
 
 
 if __name__ == '__main__':
     out = sys.argv[2]; os.makedirs(out, exist_ok=True)
-    for name, col in (('orange', (255, 118, 28)),):
-        GLOW = col; design().convert('RGB').save(os.path.join(out, f'ny27-drift-{name}.png'), optimize=True)
+    GLOW = (255, 118, 28)
+    for name in ('neon', 'navy', 'led'):
+        STYLE = name; design().convert('RGB').save(os.path.join(out, f'ny27-drift-{name}.png'), optimize=True)
