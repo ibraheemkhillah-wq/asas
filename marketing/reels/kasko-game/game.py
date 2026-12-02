@@ -208,7 +208,7 @@ def end_bg(t):
     fr = Image.fromarray(ENDBG[off:off + H]).convert('RGBA'); d = ImageDraw.Draw(fr); r = np.random.default_rng(9)
     for i in range(46):                                                                    # twinkling sparkles
         x, y, ph = r.uniform(40, W - 40), r.uniform(60, H - 60), r.uniform(0, 6.3); a = max(0, math.sin(t * 2.6 + ph)) ** 3
-        if 130 < x < W - 130 and 280 < y < 1600: continue                                  # keep the text area clean
+        if 130 < x < W - 130 and 140 < y < 1440: continue                                  # keep the text area clean
         if a > 0.05:
             s_ = 5 + 9 * a; c = (255, 214, 102, int(220 * a)) if i % 3 else CYAN + (int(200 * a),)
             d.line([(x - s_, y), (x + s_, y)], fill=c, width=3); d.line([(x, y - s_), (x, y + s_)], fill=c, width=3)
@@ -218,15 +218,15 @@ def end_bg(t):
 LOGO = B.load_logo(700); ICONS = B.load_icons(50)
 def endcard(t):
     fr = end_bg(t); u = t - END0
-    cy_ = 1745 - 5 * math.sin(t * 3); with_shadow(fr, CAR, W / 2, cy_, s=0.68); bubble(fr, W / 2, cy_, t, 0.68)
-    put(fr, Wd.shield_icon(230), W / 2, 430, ease(u / 0.25), back(u / 0.45))
-    put(fr, text_layer('التأمين الشامل', 100, (255, 255, 255), stroke=7), W / 2, 650, ease((u - 0.35) / 0.25), 0.9 + 0.1 * back((u - 0.35) / 0.35))
-    put(fr, text_layer('درعك في كل طريق', 72, BRIGHT_OR, stroke=6), W / 2, 775, ease((u - 0.6) / 0.25), 0.9 + 0.1 * back((u - 0.6) / 0.35))
+    cy_ = 1665 - 5 * math.sin(t * 3); with_shadow(fr, CAR, W / 2, cy_, s=0.88); bubble(fr, W / 2, cy_, t, 0.88)
+    put(fr, Wd.shield_icon(230), W / 2, 290, ease(u / 0.25), back(u / 0.45))
+    put(fr, text_layer('التأمين الشامل', 100, (255, 255, 255), stroke=7), W / 2, 505, ease((u - 0.35) / 0.25), 0.9 + 0.1 * back((u - 0.35) / 0.35))
+    put(fr, text_layer('درعك في كل طريق', 72, BRIGHT_OR, stroke=6), W / 2, 628, ease((u - 0.6) / 0.25), 0.9 + 0.1 * back((u - 0.6) / 0.35))
     a = ease((u - 1.0) / 0.35)
     if a > 0:
         L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
-        L.alpha_composite(LOGO, ((W - LOGO.width) // 2, 900))
-        y = 900 + LOGO.height + 50; d.line([(W / 2 - 170, y), (W / 2 + 170, y)], fill=OR + (255,), width=4)
+        L.alpha_composite(LOGO, ((W - LOGO.width) // 2, 745))
+        y = 745 + LOGO.height + 50; d.line([(W / 2 - 170, y), (W / 2 + 170, y)], fill=OR + (255,), width=4)
         B.draw_slogan(d, y + 58, 40)
         B.draw_contacts(d, L, y + 170, F(B.CT_FONT, 48), ICONS, 86, 50)
         d.text((W / 2, y + 370), 'خدمة اختيارية برسوم إضافية · وفق الشروط والأحكام', font=F(B.AR_BOLD, 30), fill=B.SOFT + (255,), anchor='mm', direction='rtl', language='ar')
@@ -309,16 +309,16 @@ def frame(t):
     def show(key, y, t0, t1, d0=0.25):
         a = ease((t - t0) / d0) * (1 - ease((t - t1) / 0.25))
         if a > 0: put(fr, TX[key], W / 2, y, a, 0.85 + 0.15 * back((t - t0) / 0.35))
-    show('hook1', 470, 0.15, 2.55); show('hook2', 600, 0.65, 2.55)
-    show('on1', 520, PICK + 0.05, 9.85); show('on2', 650, PICK + 0.25, 9.85)
-    show('play1', 500, 11.35, 14.85); show('play2', 630, 11.6, 14.85)
-    show('done', 520, 15.0, 16.6)
+    show('hook1', 330, 0.15, 2.55); show('hook2', 455, 0.65, 2.55)
+    show('on1', 330, PICK + 0.05, 9.85); show('on2', 455, PICK + 0.25, 9.85)
+    show('play1', 330, 11.35, 14.85); show('play2', 455, 11.6, 14.85)
+    show('done', 330, 15.0, 16.6)
     if t >= 15.15:
         L = Image.new('RGBA', (520, 200), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
         for i in range(3):
             s = back((t - 15.15 - i * 0.15) / 0.3)
             if s > 0: star(d, 260 + (i - 1) * 150, 100 - (18 if i == 1 else 0), 62 * s, (255, 200, 60))
-        put(fr, L, W / 2, 680)
+        put(fr, L, W / 2, 480)
     hud(fr, t)
     # iris wipe onto the car
     if t >= 15.95:
