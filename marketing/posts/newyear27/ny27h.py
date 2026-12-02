@@ -19,7 +19,7 @@ def smooth(pts, n=500, s=0.0):
 
 def digit(ch, x0, y0, w, h):
     if ch == '2':
-        loc = [(0.06, 0.26), (0.22, 0.04), (0.55, -0.01), (0.88, 0.14), (0.90, 0.38), (0.60, 0.66), (0.26, 0.88), (0.08, 0.99), (0.45, 1.0), (1.0, 1.0)]
+        loc = [(0.06, 0.26), (0.22, 0.04), (0.55, -0.01), (0.88, 0.14), (0.90, 0.38), (0.58, 0.68), (0.30, 0.88), (0.16, 0.98), (0.34, 1.0), (0.70, 1.0), (1.0, 1.0)]
     elif ch == '0':
         t = np.linspace(0, 2*math.pi, 40); loc = [(0.5 + 0.47*math.sin(a), 0.5 - 0.5*math.cos(a)) for a in t]
     elif ch == '7':
@@ -58,6 +58,9 @@ def tracks(cv, paths):
     return Image.fromarray(out.clip(0, 255).astype(np.uint8)).convert('RGBA'), G, onsnow
 
 
+GLOW = (255, 120, 30)
+
+
 def design():
     src = Image.open(os.path.join(HERE, 'drift.jpg')).convert('RGBA').resize((W*K, H*K), Image.LANCZOS)
     DY = 110                                                         # the whole scene sits lower: car and 2027 move down
@@ -71,13 +74,17 @@ def design():
             pts += [(868, y0 + h + 60), (874, 784 + DY)]
         paths.append((smooth(pts, 900 if ch == '7' else 500), 1.0))
     cv, G, onsnow = tracks(cv, paths)
-    # golden glow in the tracks: a warm core in the grooves and a soft bloom around them
-    S = K; g1 = np.clip(G*1.15, 0, 1)*onsnow; b1 = gaussian_filter(G, 7*S); b2 = gaussian_filter(G, 26*S)
-    core = g1[..., None]; bloom = (0.30*b1/b1.max() + 0.16*b2/b2.max())[..., None]
+    # LED neon in the tracks: white-hot core, saturated tube, layered halo; the snow around dims a touch so it reads
+    S = K; Gs = gaussian_filter(G, 1.6*K)*onsnow; Gs = Gs/Gs.max()
+    tube = np.clip((Gs - 0.35)*2.6, 0, 1); hot = gaussian_filter(np.clip((Gs - 0.72)*5, 0, 1), 0.8*K)
+    h1 = gaussian_filter(tube, 3*S); h2 = gaussian_filter(tube, 12*S); h3 = gaussian_filter(tube, 40*S)
+    h1, h2, h3 = h1/h1.max(), h2/h2.max(), h3/h3.max()
     img = np.asarray(cv.convert('RGB')).astype(np.float32)
-    warm = np.array([1.0, 0.80, 0.52], np.float32)                   # light tints the snow; its texture stays
-    img = img*(1 - (core*0.55 + bloom)*(1 - warm))
-    img = img + np.array([255, 205, 120], np.float32)*core*0.16      # a hot line of light deep in the grooves
+    img *= (1 - 0.22*h3[..., None]*np.array([1.0, 0.95, 0.85]))
+    col = np.array(GLOW, np.float32)
+    a = np.clip(0.95*tube + 0.75*h1 + 0.45*h2 + 0.18*h3, 0, 1)[..., None]
+    img = img*(1 - a) + col*a
+    img = img*(1 - hot[..., None]*0.9) + np.array([255, 252, 245], np.float32)*hot[..., None]*0.9
     cv = Image.fromarray(img.clip(0, 255).astype(np.uint8)).convert('RGBA')
     wash(cv, [(lambda y: np.clip(1 - y/300, 0, 1)**1.2*0.55, (250, 252, 255))])
     logo(cv)
@@ -92,4 +99,5 @@ def design():
 
 if __name__ == '__main__':
     out = sys.argv[2]; os.makedirs(out, exist_ok=True)
-    design().convert('RGB').save(os.path.join(out, 'ny27-drift.png'), optimize=True)
+    for name, col in (('orange', (255, 118, 28)), ('blue', (40, 170, 255))):
+        GLOW = col; design().convert('RGB').save(os.path.join(out, f'ny27-drift-{name}.png'), optimize=True)
