@@ -13,14 +13,21 @@ SW, SH = 1080, 1920; OY = 450                                     # scene offset
 
 ny27h.CLEAN = True; ny27h.GLOW = (255, 118, 28); ny27h.STYLE = 'navy'
 scene = ny27h.design().convert('RGB')
-st = Image.new('RGB', (SW*K, SH*K)); st.paste(scene, (0, OY*K))
-top = scene.crop((0, 0, SW*K, OY*K)).transpose(Image.FLIP_TOP_BOTTOM); st.paste(top, (0, 0))
-rest = SH*K - OY*K - scene.height
-st.paste(scene.crop((0, scene.height - rest, SW*K, scene.height)).transpose(Image.FLIP_TOP_BOTTOM), (0, OY*K + scene.height))
-# soften both seams
-arr = np.asarray(st).astype(np.float32)
-for y in (OY*K, OY*K + scene.height):
-    band = arr[y - 30:y + 30].copy(); arr[y - 30:y + 30] = gaussian_filter(band, (6, 0, 0))
+# extend the snow from snow-only rows: a left-right flipped copy of the scene's top/bottom snow, blended near each
+# seam into a mirror of the rows touching the seam, so the join is continuous and no copy of 2027 or the car appears
+S = np.asarray(scene).astype(np.float32); Hs = S.shape[0]; y0 = OY*K; FB = 100*K
+arr = np.zeros((SH*K, SW*K, 3), np.float32); arr[y0:y0 + Hs] = S
+A = S[:y0][:, ::-1]                                                  # scene rows 0..OY are plain snow
+B = S[:FB][::-1]                                                     # mirror of the rows at the seam
+arr[:y0] = A
+w = (np.arange(FB)/FB)[:, None, None]
+arr[y0 - FB:y0] = A[y0 - FB:]*(1 - w) + B*w
+rest = SH*K - y0 - Hs
+A2 = S[Hs - rest:][::-1] if rest <= 130*K else np.resize(S[Hs - 100*K:][:, ::-1], (rest, SW*K, 3))
+B2 = S[Hs - FB:][::-1]
+arr[y0 + Hs:] = A2[:rest]
+w = (1 - np.arange(min(FB, rest))/FB)[:, None, None]
+arr[y0 + Hs:y0 + Hs + len(w)] = A2[:len(w)]*(1 - w) + B2[:len(w)]*w
 cv = Image.fromarray(arr.clip(0, 255).astype(np.uint8)).convert('RGBA')
 
 
@@ -37,7 +44,7 @@ lg = Image.open(sv.LOGO_NAVY).convert('RGBA'); LW = 420; LH = round(LW*lg.height
 lx, ly = (SW - LW)//2, 300; m = Image.new('L', cv.size, 0); m.paste(lg.split()[3], (lx*K, ly*K)); glow(m, HALO, 0.40, 0.20)
 cv.alpha_composite(lg, (lx*K, ly*K))
 # greeting
-f = F(AR_BLACK, 60); t = 'نهنئكم بحلول عام'; u, dn, w = ink(t, f); yb = 760 + u
+f = F(AR_BLACK, 60); t = 'نهنئكم بحلول عام'; u, dn, w = ink(t, f); yb = 640 + u
 m = Image.new('L', cv.size, 0); ImageDraw.Draw(m).text((SW/2*K, yb*K), t, font=f.real, fill=255, anchor='ms', direction='rtl', language='ar'); glow(m, HALO, 0.45, 0.22)
 ImageDraw.Draw(cv).text((SW/2*K, yb*K), t, font=f.real, fill=N + (255,), anchor='ms', direction='rtl', language='ar')
 # contacts at the bottom (navy, light theme)
@@ -53,6 +60,6 @@ t2 = '+90 555 034 22 00'; d.text(((SW - 90)*K, (y + 2)*K), t2, font=fc, fill=N +
 tw = d.textlength(t2, font=fc)/K; x = SW - 90 - tw - 22 - 40
 for k_ in ('ph', 'wa'):
     cv.alpha_composite(ic[k_], (round(x*K), (y - 20)*K)); x -= 52
-print('logo', ly, '-', ly + LH, '| greeting', 760, '-', round(yb + dn), '| 2027', 530 + OY, '-', 820 + OY, '| car to', 1218 + OY, '| contacts', y)
+print('logo', ly, '-', ly + LH, '| greeting', 640, '-', round(yb + dn), '| 2027', 530 + OY, '-', 820 + OY, '| car to', 1218 + OY, '| contacts', y)
 out = sys.argv[2]; os.makedirs(out, exist_ok=True)
 cv.convert('RGB').save(os.path.join(out, 'ny27-story.png'), optimize=True)
