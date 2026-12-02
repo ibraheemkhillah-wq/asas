@@ -6,7 +6,7 @@
  14.50–16.85  Kling 4: the car drives away, dissolves into
  16.50–20.00  end card (endcard.py) over a blurred last frame of Kling 4
 Sound: board flaps/ding/chime + Epidemic SFX + one music bed per version, ridden under the key moments,
-music at -20 LUFS inside a -14 LUFS mix, soft limiter.
+music at -26 LUFS inside a -14 LUFS mix, soft limiter.
 usage: python3 reel2.py            -> final/CALLRENT-airport-board-{A,B,C}.mp4"""
 import os, sys, subprocess, wave
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.chdir(HERE)
@@ -71,9 +71,9 @@ N = int(DUR * SR)
 def place(bus, x, t, gain_db=0.0):
     i = int(t * SR); L = min(len(x), N - i); bus[i:i + L] += x[:L] * db(gain_db)
 
-def sfx_bus():
+def sfx_bus(click_gain=1.0):
     b = np.zeros((N, 2), np.float32)
-    bw = BA.soundtrack(BK); place(b, bw, 0.0, 0.0)                                      # flaps, ding, chime (slowed board)
+    bw = BA.soundtrack(BK, click_gain, BA.soundtrack_scale(BK)); place(b, bw, 0.0, 0.0)   # flaps, ding, chime (slowed board)
     place(b, fade(load('snd2/s_suitcase.mp3', 1.6, 2.9), 0.25, 0.3), T1, -9)            # wheels on the hall floor
     place(b, fade(load('snd2/s_suitcase.mp3', 4.6, 2.0), 0.1, 0.5), T2, -15)            # wheels outside, softer
     place(b, fade(load('snd2/s_door.mp3', 0.05, 1.6), 0.01, 0.4), T2 - 0.15, -7)        # glass door slides open
@@ -121,14 +121,16 @@ def wav(p, x):
     with wave.open(p, 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes())
 
-def mix(key, S):
+def mix(key, S, S_ref=None):
+    """levels are set on S_ref (full-level flap clicks) and then applied to S, so quieter clicks stay quieter"""
+    R = S if S_ref is None else S_ref
     M = music_bus(key); Lm0 = lufs(M); gm = 1.0
     for _ in range(3):
-        X = S + M * gm; Lt = lufs(X); fin = db(-14 - Lt)
+        X = R + M * gm; Lt = lufs(X); fin = db(-14 - Lt)
         gm *= db(MUSIC_LUFS - (Lm0 + 20 * np.log10(gm * fin)))
-    X = (S + M * gm); X *= db(-14 - lufs(X))
-    X = np.tanh(X * 1.12) / 1.12                                # soft limiter
-    X *= db(-14 - lufs(X)); pk = np.abs(X).max()
+    g1 = db(-14 - lufs(R + M * gm)); Y = np.tanh((R + M * gm) * g1 * 1.12) / 1.12; g2 = db(-14 - lufs(Y))
+    X = np.tanh((S + M * gm) * g1 * 1.12) / 1.12 * g2              # soft limiter, same gains as the reference
+    pk = np.abs(X).max()
     if pk > 0.89: X *= 0.89 / pk
     print(f'{key}: music {Lm0 + 20*np.log10(gm*db(-14-lufs(S+M*gm))):.1f} LUFS in mix, final {lufs(X):.1f} LUFS, peak {20*np.log10(np.abs(X).max()):.1f} dB')
     return X
@@ -145,10 +147,10 @@ if __name__ == '__main__':
     os.makedirs('final', exist_ok=True)
     vid = 'final/_reel2_video.mp4'
     if '--audio-only' not in sys.argv: render_video(vid)
-    S = sfx_bus()
+    S_ref = sfx_bus(1.0); S = sfx_bus(0.5)                      # flap clatter at half level (-6 dB)
     for k in (sys.argv[1:] if len(sys.argv) > 1 and sys.argv[1] in MUSIC else MUSIC):
-        a = f'final/_reel2_{k}.wav'; wav(a, mix(k, S))
-        out = f'final/CALLRENT-airport-board-{k}-v2.mp4'
+        a = f'final/_reel2_{k}.wav'; wav(a, mix(k, S, S_ref))
+        out = f'final/CALLRENT-airport-board-{k}-v3.mp4'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-i', a, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000',
                         '-shortest', '-movflags', '+faststart', out], check=True)
         print(out)

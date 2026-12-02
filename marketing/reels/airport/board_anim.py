@@ -124,12 +124,29 @@ SC = (W - 50) / BW; BOX = (int(BW * SC), int(BH * SC)); BX = (W - BOX[0]) // 2; 
 shadow = Image.new('RGBA', (W, H), (0, 0, 0, 0)); shadow.alpha_composite(Image.new('RGBA', BOX, (0, 0, 0, 120)), (BX, BY + 18))
 BG.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(24)))
 
+PANEL = (16, 38, 66)
+def panel_text(lines, pad_x=56, pad_y=34, alpha=228):
+    """lines: (text, cy, size, colour) — drawn on a rounded navy panel for contrast on any background"""
+    L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(L); boxes = []
+    for t, cy, sz, col in lines:
+        f = S.F(B.AR_BLACK, sz); bb = d.textbbox((W / 2, cy), t, font=f, anchor='mm', direction='rtl', language='ar'); boxes.append(bb)
+    x0 = min(b[0] for b in boxes) - pad_x; x1 = max(b[2] for b in boxes) + pad_x
+    y0 = min(b[1] for b in boxes) - pad_y; y1 = max(b[3] for b in boxes) + pad_y
+    sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((x0, y0 + 12, x1, y1 + 12), radius=34, fill=(0, 0, 0, 90))
+    L.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)))
+    ImageDraw.Draw(L).rounded_rectangle((x0, y0, x1, y1), radius=34, fill=PANEL + (alpha,))
+    d = ImageDraw.Draw(L)
+    for t, cy, sz, col in lines:
+        if col is not None: d.text((W / 2, cy), t, font=S.F(B.AR_BLACK, sz), fill=col + (255,), anchor='mm', direction='rtl', language='ar')
+    return L
+BRIGHT_OR = (255, 150, 82)
+
 def text_layer(lines):
     L = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     for t, cy, sz, col in lines: Q.ink(L, t, cy, sz, col)
     return L
-HOOK = text_layer([('رحلات كثيرة… مؤجّلة', 360, 80, Q.NAVY)])
-CLOSE = text_layer([('إلا رحلتك معنا…', 330, 82, Q.NAVY), ('تبدأ الآن', 450, 104, OR)])
+HOOK = panel_text([('رحلات كثيرة… مؤجّلة', 360, 80, (255, 255, 255))])
+CLOSE = panel_text([('إلا رحلتك معنا', 330, 82, (255, 255, 255)), ('تبدأ الآن', 452, 104, BRIGHT_OR)])
 
 def frame(t):
     fr = BG.copy()
@@ -147,15 +164,16 @@ def frame(t):
     return fr.convert('RGB')
 
 SR = 48000
-def soundtrack(K=1.0):
-    """split-flap clatter from the real flip events, a 'ding' on LANDED and a rising chime on READY"""
+def soundtrack(K=1.0, click_gain=1.0, scale=None):
+    """split-flap clatter from the real flip events, a 'ding' on LANDED and a rising chime on READY.
+    click_gain scales only the flap clatter; scale fixes the output gain (default: peak-normalised)"""
     n = int(DUR * K * SR); a = np.zeros(n, np.float32); r = np.random.default_rng(11)
     def click(t, amp, low=False):
         i = int(t * K * SR); L = int(SR * (0.012 if low else 0.006))
         if i + L >= n: return
         env = np.exp(-np.linspace(0, 7 if low else 9, L)); nz = r.normal(0, 1, L)
         if low: nz = np.convolve(nz, np.ones(6) / 6, 'same')
-        a[i:i + L] += (nz * env * amp).astype(np.float32)
+        a[i:i + L] += (nz * env * amp * click_gain).astype(np.float32)
     for row in cells:
         for grp in row:
             for c1, c2 in grp:
@@ -171,8 +189,11 @@ def soundtrack(K=1.0):
     tone(LAND_T + 0.02, [(1318.5, 1), (2637, .25), (3955, .08)], 1.6, 0.22)          # ding
     tone(READY_T + 0.02, [(784, 1), (1568, .2)], 1.2, 0.2)                            # chime: two rising notes
     tone(READY_T + 0.16, [(1174.7, 1), (2349, .2)], 1.8, 0.2)
-    a = np.tanh(a * 1.4) / np.tanh(1.4); a *= 0.9 / max(1e-6, np.abs(a).max())
+    a = np.tanh(a * 1.4) / np.tanh(1.4); a *= scale if scale else 0.9 / max(1e-6, np.abs(a).max())
     return np.stack([a, a], 1)
+
+def soundtrack_scale(K=1.0):
+    a = soundtrack(K, 1.0, 1.0); return 0.9 / max(1e-6, np.abs(a).max())
 
 def render(out):
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
