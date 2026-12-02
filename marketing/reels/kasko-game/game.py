@@ -168,7 +168,7 @@ def bubble(fr, x, y, t, sc=1.0):
     fr.alpha_composite(L, (int(x - cx), int(y - cy)))
 
 # ---------------- HUD ----------------
-HUD_Y = 190
+HUD_Y = 84
 def star(d, cx, cy, r, col):
     pts = [(cx + math.cos(-math.pi / 2 + i * math.pi / 5) * (r if i % 2 == 0 else r * 0.45), cy + math.sin(-math.pi / 2 + i * math.pi / 5) * (r if i % 2 == 0 else r * 0.45)) for i in range(10)]
     d.polygon(pts, fill=col + (255,), outline=(255, 255, 255, 255), width=4)
@@ -309,16 +309,16 @@ def frame(t):
     def show(key, y, t0, t1, d0=0.25):
         a = ease((t - t0) / d0) * (1 - ease((t - t1) / 0.25))
         if a > 0: put(fr, TX[key], W / 2, y, a, 0.85 + 0.15 * back((t - t0) / 0.35))
-    show('hook1', 330, 0.15, 2.55); show('hook2', 455, 0.65, 2.55)
-    show('on1', 330, PICK + 0.05, 9.85); show('on2', 455, PICK + 0.25, 9.85)
-    show('play1', 330, 11.35, 14.85); show('play2', 455, 11.6, 14.85)
-    show('done', 330, 15.0, 16.6)
+    show('hook1', 225, 0.15, 2.55); show('hook2', 350, 0.65, 2.55)
+    show('on1', 225, PICK + 0.05, 9.85); show('on2', 350, PICK + 0.25, 9.85)
+    show('play1', 225, 11.35, 14.85); show('play2', 350, 11.6, 14.85)
+    show('done', 225, 15.0, 16.6)
     if t >= 15.15:
         L = Image.new('RGBA', (520, 200), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
         for i in range(3):
             s = back((t - 15.15 - i * 0.15) / 0.3)
             if s > 0: star(d, 260 + (i - 1) * 150, 100 - (18 if i == 1 else 0), 62 * s, (255, 200, 60))
-        put(fr, L, W / 2, 480)
+        put(fr, L, W / 2, 375)
     hud(fr, t)
     # iris wipe onto the car
     if t >= 15.95:
