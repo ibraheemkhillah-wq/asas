@@ -107,7 +107,7 @@ def design():
         m = Image.new('L', cv.size, 0); m.paste(lg.split()[3], (x*K, y*K)); return lg, m, lh
     OR = (255, 118, 28)
     f = F(AR_BLACK, 50); t = 'نهنئكم بحلول عام'; u, dn, wt = ink(t, f); yb = 330 + u
-    LW = 260; LX = round((W - LW)/2)
+    LW = 380; LX = round((W - LW)/2)
     tm = text_mask(t, f, (W/2, yb)); lg, lm, lh = logo_mask(sv.LOGO_NAVY, LX, 60, LW)
     if STYLE == 'neon':
         glow(tm, OR, OR, kc=1.0, k1=0.55, k2=0.30, k3=0.10)
