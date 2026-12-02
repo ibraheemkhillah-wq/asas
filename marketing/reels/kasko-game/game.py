@@ -55,11 +55,12 @@ def scooter_pos(t):
     u = (t - HIT1) / (4.8 - HIT1)
     return 772 + 70 * ease(u * 2) + 6 * math.sin((t - HIT1) * 30) * math.exp(-(t - HIT1) * 6), lerp(1118, -220, u ** 1.3)
 def taxi_pos(t):
-    if t < 9.2 or t > 12.6: return None
-    if t <= 10.55: return 420, lerp(-260, 1255, ease((t - 9.2) / 1.35) * 0.35 + (t - 9.2) / 1.35 * 0.65)
-    if t <= HIT3: return lerp(420, 466, ease((t - 10.55) / (HIT3 - 10.55))), lerp(1255, 1290, (t - 10.55) / 0.25)
-    u = (t - HIT3) / (12.6 - HIT3)
-    return lerp(466, 412, ease(min(1, (t - HIT3) / 0.35))), lerp(1290, 2250, u ** 1.2)
+    """the taxi overtakes from behind in the left lane, cuts in and hits the shield while coming alongside, then speeds away"""
+    if t < 9.6 or t > 12.4: return None
+    if t <= 10.6: u = (t - 9.6) / 1.0; return 420, lerp(2150, 1335, 1 - (1 - u) ** 2)
+    if t <= HIT3: u = (t - 10.6) / (HIT3 - 10.6); return lerp(420, 466, ease(u)), lerp(1335, 1285, u)
+    u = (t - HIT3) / (12.4 - HIT3)
+    return lerp(466, 412, ease(min(1, (t - HIT3) / 0.35))), lerp(1285, -280, u ** 1.6)
 def heading(posf, t, dt=1 / 60):
     a, b = posf(t - dt), posf(t + dt)
     if a is None or b is None: return 0.0
@@ -85,11 +86,11 @@ def text_layer(t, size, col, font=B.AR_BLACK, stroke=8, rtl=True):
     sh = sh.filter(ImageFilter.GaussianBlur(12)); sh.alpha_composite(L); return sh
 TX = {
     'hook1': text_layer('القيادة في اسطنبول؟', 80, (255, 255, 255)),
-    'hook2': text_layer('لعبة صعبة!', 112, BRIGHT_OR),
+    'hook2': text_layer('مرحلة صعبة!', 112, BRIGHT_OR),
     'scratch': text_layer('خدش!', 84, RED), 'bump': text_layer('صدمة!', 84, RED),
     'safe': text_layer('محمي!', 84, CYAN),
-    'on1': text_layer('تم تفعيل الدرع!', 92, (255, 255, 255)), 'on2': text_layer('التأمين الشامل', 104, BRIGHT_OR),
-    'play1': text_layer('العب براحتك', 92, (255, 255, 255)), 'play2': text_layer('الدرع معك', 112, BRIGHT_OR),
+    'on1': text_layer('تم تفعيل درع', 92, (255, 255, 255)), 'on2': text_layer('التأمين الشامل', 104, BRIGHT_OR),
+    'play1': text_layer('سوق براحتك', 92, (255, 255, 255)), 'play2': text_layer('الدرع معك', 112, BRIGHT_OR),
     'done': text_layer('المرحلة مكتملة!', 96, (255, 255, 255)),
     'minus': text_layer('-1', 54, RED, B.LT_BOLD, 6, False),
     'tag': text_layer('التأمين الشامل', 46, (255, 255, 255), stroke=6),
@@ -152,18 +153,18 @@ def twinkles(fr, pts, t0, t, col=(255, 255, 255)):
             d.line([(x - s, y), (x + s, y)], fill=col + (a,), width=4); d.line([(x, y - s), (x, y + s)], fill=col + (a,), width=4)
 
 # ---------------- shield bubble ----------------
-def bubble(fr, x, y, t):
+def bubble(fr, x, y, t, sc=1.0):
     if t < PICK: return
     grow = max(0.02, back((t - PICK) / 0.35)); pulse = 0.5 + 0.5 * math.sin(t * 6)
     hitk = max([math.exp(-max(0, t - h) * 7) if t >= h else 0 for h in (HIT3, HIT4)] + [0])
-    rx, ry = 118 * grow * (1 + 0.06 * hitk * math.sin((t - HIT3) * 40)), 196 * grow
+    rx, ry = 118 * sc * grow * (1 + 0.06 * hitk * math.sin((t - HIT3) * 40)), 196 * sc * grow
     L = Image.new('RGBA', (int(rx * 2 + 80), int(ry * 2 + 80)), (0, 0, 0, 0)); d = ImageDraw.Draw(L); cx, cy = L.width / 2, L.height / 2
     d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=CYAN + (int(28 + 30 * hitk),))
     edge = Image.new('RGBA', L.size, (0, 0, 0, 0)); ImageDraw.Draw(edge).ellipse((cx - rx, cy - ry, cx + rx, cy + ry), outline=CYAN + (int(150 + 60 * pulse + 45 * hitk),), width=7)
     L.alpha_composite(edge.filter(ImageFilter.GaussianBlur(6))); L.alpha_composite(edge)
     for k in range(6):                                                             # hex shimmer
         a = t * 0.8 + k * math.pi / 3; hx, hy = cx + math.cos(a) * rx * 0.86, cy + math.sin(a) * ry * 0.86
-        d.regular_polygon((hx, hy, 14), 6, fill=(220, 245, 255, int(90 + 80 * pulse)))
+        d.regular_polygon((hx, hy, 14 * sc), 6, fill=(220, 245, 255, int(90 + 80 * pulse)))
     fr.alpha_composite(L, (int(x - cx), int(y - cy)))
 
 # ---------------- HUD ----------------
@@ -197,13 +198,30 @@ def hud(fr, t):
             i = 2 if tl == HIT1 else 1; put(fr, TX['minus'], W - 100 - i * 78, HUD_Y + 70 - 40 * u, 1 - u ** 2)
 
 # ---------------- end card ----------------
-NAVYBG = Image.fromarray(B.navy_field(1000).astype('uint8')).convert('RGBA')
+_eb = Image.fromarray(STRIP[0:H + 900]).filter(ImageFilter.GaussianBlur(7))
+_eb = np.asarray(_eb, np.float32) * 0.42 + np.array([8, 24, 41], np.float32) * 0.58          # blurred game street under a navy tint
+_ys, _xs = np.mgrid[0:H + 900, 0:W].astype(np.float32)
+_eb *= (1 - 0.45 * np.clip(np.sqrt(((_xs - W / 2) / W) ** 2 + ((_ys - H / 2 - 450) / H) ** 2) * 1.4, 0, 1) ** 2)[..., None]
+ENDBG = _eb.astype('uint8')
+def end_bg(t):
+    u = t - END0; off = int(900 - 90 * u)                                                  # keeps scrolling slowly, like the game
+    fr = Image.fromarray(ENDBG[off:off + H]).convert('RGBA'); d = ImageDraw.Draw(fr); r = np.random.default_rng(9)
+    for i in range(46):                                                                    # twinkling sparkles
+        x, y, ph = r.uniform(40, W - 40), r.uniform(60, H - 60), r.uniform(0, 6.3); a = max(0, math.sin(t * 2.6 + ph)) ** 3
+        if 130 < x < W - 130 and 280 < y < 1600: continue                                  # keep the text area clean
+        if a > 0.05:
+            s_ = 5 + 9 * a; c = (255, 214, 102, int(220 * a)) if i % 3 else CYAN + (int(200 * a),)
+            d.line([(x - s_, y), (x + s_, y)], fill=c, width=3); d.line([(x, y - s_), (x, y + s_)], fill=c, width=3)
+    for k in range(3):                                                                     # soft neon game border
+        ImageDraw.Draw(fr).rounded_rectangle((26 + k * 3, 26 + k * 3, W - 26 - k * 3, H - 26 - k * 3), radius=44, outline=CYAN + (90 - k * 28,), width=3)
+    return fr
 LOGO = B.load_logo(700); ICONS = B.load_icons(50)
 def endcard(t):
-    fr = NAVYBG.copy(); u = t - END0
+    fr = end_bg(t); u = t - END0
+    cy_ = 1745 - 5 * math.sin(t * 3); with_shadow(fr, CAR, W / 2, cy_, s=0.68); bubble(fr, W / 2, cy_, t, 0.68)
     put(fr, Wd.shield_icon(230), W / 2, 430, ease(u / 0.25), back(u / 0.45))
-    put(fr, text_layer('التأمين الشامل', 100, (255, 255, 255), stroke=0), W / 2, 650, ease((u - 0.35) / 0.25), 0.9 + 0.1 * back((u - 0.35) / 0.35))
-    put(fr, text_layer('درعك في كل طريق', 72, BRIGHT_OR, stroke=0), W / 2, 775, ease((u - 0.6) / 0.25), 0.9 + 0.1 * back((u - 0.6) / 0.35))
+    put(fr, text_layer('التأمين الشامل', 100, (255, 255, 255), stroke=7), W / 2, 650, ease((u - 0.35) / 0.25), 0.9 + 0.1 * back((u - 0.35) / 0.35))
+    put(fr, text_layer('درعك في كل طريق', 72, BRIGHT_OR, stroke=6), W / 2, 775, ease((u - 0.6) / 0.25), 0.9 + 0.1 * back((u - 0.6) / 0.35))
     a = ease((u - 1.0) / 0.35)
     if a > 0:
         L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
@@ -219,8 +237,9 @@ def endcard(t):
 def frame(t):
     if t >= END0:
         fr = endcard(t)
-        if t < END0 + 0.3:                                  # out of the iris: navy -> card
-            k = ease((t - END0) / 0.3); bg = Image.new('RGBA', (W, H), (8, 24, 41, 255)); fr = Image.blend(bg, fr, k)
+        if t < END0 + 0.45:                                 # iris opens onto the card
+            R_ = lerp(0, 1250, ease((t - END0) / 0.45)); m = Image.new('L', (W, H), 255)
+            ImageDraw.Draw(m).ellipse((W / 2 - R_, 1000 - R_, W / 2 + R_, 1000 + R_), fill=0); fr.paste((8, 24, 41, 255), (0, 0), m)
         return fr.convert('RGB')
     # camera shake
     sh = 0.0

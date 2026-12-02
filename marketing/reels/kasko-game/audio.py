@@ -54,7 +54,7 @@ def sfx():
     place(b, fade(load('s_powerup.mp3', 0.0, 0.95), 0.002, 0.15), PICK - 0.02, 0)
     place(b, whoosh(0.5, 0.35), PICK - 0.1, -8)
     for k, t in enumerate((PICK + 0.30, PICK + 0.45)): place(b, blip(880 + 220 * k, 1320 + 330 * k, 0.12), t, -6)   # hearts refill
-    place(b, horn(380, 0.30), 10.25, -9)                                                       # taxi honk
+    place(b, horn(380, 0.30), 10.15, -9)                                                       # taxi honk
     place(b, ping(0.5, 3), HIT3, -3); place(b, thud(0.4), HIT3, -10)
     place(b, ping(0.45, 4), HIT4, -4); place(b, thud(0.6), HIT4, -8)
     for t in (0.15, 0.65, PICK + 0.05, 11.35, 11.6, DONE): place(b, blip(660, 990, 0.06, 0.15), t, -12)   # text pops
@@ -79,9 +79,9 @@ def lufs(x):
 def wav(p, x):
     with wave.open(p, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes())
 
-def mix(music_db=-19.0):
+def mix(music_db=-19.0, target=-16.5):   # -16.5: a quarter quieter than the first cut (-14)
     S, M = sfx(), music(); M = M * db(music_db - lufs(M))     # music bed normalised, then the whole mix to -14
-    X = S + M; X *= db(-14 - lufs(X)); X = np.tanh(X * 1.1) / 1.1; X *= db(-14 - lufs(X))
+    X = S + M; X *= db(-14 - lufs(X)); X = np.tanh(X * 1.1) / 1.1; X *= db(target - lufs(X))
     pk = np.abs(X).max()
     if pk > 0.89: X *= 0.89 / pk
     print(f'final {lufs(X):.1f} LUFS, peak {20 * np.log10(np.abs(X).max()):.1f} dB'); return X

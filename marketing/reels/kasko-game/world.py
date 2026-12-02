@@ -300,6 +300,24 @@ def build(seed=4):
     M.paste((0, 0, 0, 0), (0, 0, SWR + 8, HW)); im.alpha_composite(M)
     # Turkish flags on roofs
     for dd, x in ((1700, 96), (3100, 990), (6200, 990), (9200, 1000)): flag(im, x, d2row(dd), 96)
+    # rooftop billboards with the logo (left side only until the Bosphorus starts)
+    lgw = Image.open(B.LOGO_WHITE).convert('RGBA'); bw_ = 168; lgw = lgw.resize((bw_ - 30, int((bw_ - 30) * lgw.height / lgw.width)), Image.LANCZOS)
+    bb_ = Image.new('RGBA', (bw_, lgw.height + 34), (0, 0, 0, 0)); ImageDraw.Draw(bb_).rounded_rectangle((0, 0, bw_ - 1, lgw.height + 33), radius=12, fill=NAVY + (255,), outline=(244, 141, 87, 255), width=4)
+    bb_.alpha_composite(lgw, (15, 17))
+    for k, dd in enumerate(range(1250, int(HW), 1150)):
+        left = k % 2 == 1 and dd < WATER[0] - 200
+        if not left and 4300 < dd < 5100: continue                                     # keep the mosque clear
+        x = SWL / 2 - 2 if left else (SWR + W) / 2 + 2; yy = d2row(dd)
+        im.alpha_composite(shadow_of(pad(bb_, 14), 6, 0.5), (int(x - bb_.width / 2 - 14 + 8), int(yy - bb_.height / 2 - 14 + 10)))
+        im.alpha_composite(bb_, (int(x - bb_.width / 2), int(yy - bb_.height / 2)))
+    # CALL RENT branding along the whole road: logo stencils on the sidewalks
+    lgn = Image.open(B.LOGO_NAVY).convert('RGBA'); lw = 210
+    st_ = lgn.resize((lw, int(lw * lgn.height / lgn.width)), Image.LANCZOS).rotate(90, expand=True)
+    arr = np.asarray(st_).copy(); arr[..., 3] = (arr[..., 3] * 0.78).astype('uint8'); st_ = Image.fromarray(arr)
+    for k, dd in enumerate(range(700, int(HW), 1250)):
+        x = (SWL + RL) / 2 if k % 2 == 0 else (RR + SWR) / 2; yy = d2row(dd)
+        d.rectangle((x - 50, yy - lw / 2 - 30, x + 50, yy + lw / 2 + 30), fill=(205, 198, 186))
+        im.alpha_composite(st_, (int(x - st_.width / 2), int(yy - st_.height / 2)))
     # street trees and lamp posts on the sidewalks
     for dd in range(300, int(HW), 520):
         for x in ((SWL + RL) / 2, (RR + SWR) / 2):
