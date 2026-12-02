@@ -87,26 +87,34 @@ def design():
     img = img*(1 - hot[..., None]*0.9) + np.array([255, 252, 245], np.float32)*hot[..., None]*0.9
     cv = Image.fromarray(img.clip(0, 255).astype(np.uint8)).convert('RGBA')
     wash(cv, [(lambda y: np.clip(1 - y/420, 0, 1)**1.3*0.45, (250, 252, 255))])
-    # headline: larger, soft white halo, fine orange rules ending in small diamonds
-    f = F(AR_BLACK, 72); t = 'نهنئكم بحلول عام'; u, dn, wt = ink(t, f); yb = 250 + u
-    sv.halo(cv, [((W/2, yb), t, f, 'ms')], (255, 255, 255), r=20, alpha=1.5)
-    d = D(cv); ar(d, (W/2, yb), t, f, N, 'ms'); ym = yb - u*0.40
-    for sgn in (-1, 1):
-        xa = W/2 + sgn*(wt/2 + 30); xb = xa + sgn*110
-        d.line([(xa, ym), (xb, ym)], fill=O + (255,), width=3)
-        d.ellipse((xb + sgn*10 - 6, ym - 6, xb + sgn*10 + 6, ym + 6), fill=O + (255,))
-    head_b = yb + dn
-    # logo bottom left on the clean snow, opposite the car, with a soft contact shadow
-    lg = Image.open(sv.LOGO_NAVY).convert('RGBA'); lw = 330; lh = round(lw*lg.height/lg.width); lx, ly = 72, 1118
-    lg = lg.resize((lw*K, lh*K), Image.LANCZOS)
-    sh = Image.new('RGBA', lg.size, (30, 50, 80, 0)); sh.putalpha(lg.split()[3].point(lambda v: int(v*0.30)))
-    cv.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10*K)), (lx*K + 6*K, ly*K + 12*K)); cv.alpha_composite(lg, (lx*K, ly*K))
+    def glass(box, r=30):
+        x0, y0, x1, y1 = [round(v*K) for v in box]
+        sh = Image.new('RGBA', cv.size, (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((x0, y0 + 14*K, x1, y1 + 14*K), radius=r*K, fill=(20, 40, 70, 70))
+        cv.alpha_composite(sh.filter(ImageFilter.GaussianBlur(20*K)))
+        bl = cv.crop((x0, y0, x1, y1)).filter(ImageFilter.GaussianBlur(14*K))
+        m = Image.new('L', bl.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, bl.width - 1, bl.height - 1), radius=r*K, fill=255)
+        cv.paste(bl, (x0, y0), m)
+        ov = Image.new('RGBA', cv.size, (0, 0, 0, 0)); ImageDraw.Draw(ov).rounded_rectangle((x0, y0, x1, y1), radius=r*K, fill=(255, 255, 255, 190), outline=(255, 255, 255, 255), width=3*K)
+        cv.alpha_composite(ov)
+    # headline on frosted glass
+    f = F(AR_BLACK, 62); t = 'نهنئكم بحلول عام'; u, dn, wt = ink(t, f)
+    pw, ph = wt + 120, u + dn + 92; px, py = W/2 - pw/2, 236
+    glass((px, py, px + pw, py + ph), r=34)
+    d = D(cv); yb = py + 36 + u; ar(d, (W/2, yb), t, f, N, 'ms')
+    d.rounded_rectangle((W/2 - 42, yb + dn + 16, W/2 + 42, yb + dn + 22), radius=3, fill=O + (255,))
+    head_b = py + ph
+    # logo on a matching glass card, bottom left on the clean snow
+    lg = Image.open(sv.LOGO_NAVY).convert('RGBA'); lw = 270; lh = round(lw*lg.height/lg.width)
+    cx0, cy0 = 64, 1108; cw, ch = lw + 70, lh + 56
+    glass((cx0, cy0, cx0 + cw, cy0 + ch), r=26)
+    cv.alpha_composite(lg.resize((lw*K, lh*K), Image.LANCZOS), (round((cx0 + 35)*K), round((cy0 + 28)*K)))
+    lh = ch
     footer(cv, False)
-    print('headline', 250, '-', round(head_b), '| logo', 1118, '-', 1118 + lh, '| digits', y0, '-', y0 + h, 'x', round(x), '-', round(x + 4*w + 3*gap))
+    print('headline', 236, '-', round(head_b), '| logo card', 1108, '-', 1108 + lh, '| digits', y0, '-', y0 + h, 'x', round(x), '-', round(x + 4*w + 3*gap))
     return cv
 
 
 if __name__ == '__main__':
     out = sys.argv[2]; os.makedirs(out, exist_ok=True)
-    for name, col in (('orange', (255, 118, 28)), ('blue', (40, 170, 255))):
+    for name, col in (('orange', (255, 118, 28)),):
         GLOW = col; design().convert('RGB').save(os.path.join(out, f'ny27-drift-{name}.png'), optimize=True)
