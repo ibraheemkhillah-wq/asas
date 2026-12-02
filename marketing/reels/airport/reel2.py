@@ -13,15 +13,26 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.
 import numpy as np
 from PIL import Image
 import board_anim as BA, endcard as EC, sb2 as Q
-FPS = 24; DUR = 20.0; W, H = 1080, 1920; SR = 48000
+FPS = 24; W, H = 1080, 1920; SR = 48000
 BA.FPS = FPS
+BK = 1.25                                   # board played 25 % slower
+BD = BA.DUR * BK                            # 9.375 s
+T1 = BD - 0.25                              # clip 1 (dissolve in over 0.25 s)
+T2 = T1 + 2.75                              # clip 2 doors
+T3 = T2 + 2.0                               # clip 3 key, real speed
+T4 = T3 + 2.0                               # clip 4 drive away
+T5 = T4 + 2.0                               # end card (0.35 s dissolve)
+DUR = T5 + 3.5
+READY = BA.READY_T * BK
+MUSIC_LUFS = -26.0                          # half the earlier level (-20)
 
 def clip_frames(path, t0, t1):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(t0), '-t', str(t1 - t0 + 0.2), '-i', path, '-vf', f'fps={FPS},scale={W}:{H}',
                           '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
 C1 = clip_frames('clips2/1-walk.mp4', 0.0, 2.8)
-C2 = clip_frames('clips2/2-doors.mp4', 0.3, 2.35)
+import lights2
+C2 = np.stack([lights2.fix(f.astype(np.float32)).astype(np.uint8) for f in clip_frames('clips2/2-doors.mp4', 0.3, 2.35)])
 C3 = clip_frames('clips2/3-key.mp4', 0.0, 2.05)
 C4 = clip_frames('clips2/4-drive.mp4', 2.0, 4.4)
 EC.BG = Q.bright_bg(Image.fromarray(C4[min(len(C4) - 1, int(2.35 * FPS))]).convert('RGBA'), 150)
@@ -33,16 +44,16 @@ def at(F, s):                                             # frame at source time
 
 def ease(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
 def frame(t):
-    if t < 7.25: return np.asarray(BA.frame(t), np.float32)
-    if t < 7.5:
-        a = ease((t - 7.25) / 0.25); return np.asarray(BA.frame(t), np.float32) * (1 - a) + at(C1, t - 7.25) * a
-    if t < 10.0: return at(C1, t - 7.25)
-    if t < 12.0: return at(C2, t - 10.0)
-    if t < 14.5: return at(C3, (t - 12.0) / 1.25)
-    if t < 16.5: return at(C4, t - 14.5)
-    e = np.asarray(EC.frame(t - 16.5), np.float32)
-    if t < 16.85:
-        a = ease((t - 16.5) / 0.35); return at(C4, t - 14.5) * (1 - a) + e * a
+    if t < T1: return np.asarray(BA.frame(t / BK), np.float32)
+    if t < BD:
+        a = ease((t - T1) / 0.25); return np.asarray(BA.frame(t / BK), np.float32) * (1 - a) + at(C1, t - T1) * a
+    if t < T2: return at(C1, t - T1)
+    if t < T3: return at(C2, t - T2)
+    if t < T4: return at(C3, t - T3)
+    if t < T5: return at(C4, t - T4)
+    e = np.asarray(EC.frame(t - T5), np.float32)
+    if t < T5 + 0.35:
+        a = ease((t - T5) / 0.35); return at(C4, t - T4) * (1 - a) + e * a
     return e
 
 # ---------------- sound ----------------
@@ -62,31 +73,31 @@ def place(bus, x, t, gain_db=0.0):
 
 def sfx_bus():
     b = np.zeros((N, 2), np.float32)
-    bw = BA.soundtrack(); place(b, bw, 0.0, 0.0)                                         # flaps, ding, chime
-    place(b, fade(load('snd2/s_suitcase.mp3', 1.6, 2.9), 0.25, 0.3), 7.25, -9)          # wheels on the hall floor
-    place(b, fade(load('snd2/s_suitcase.mp3', 4.6, 2.0), 0.1, 0.5), 10.0, -15)          # wheels outside, softer
-    place(b, fade(load('snd2/s_door.mp3', 0.05, 1.6), 0.01, 0.4), 9.85, -7)             # glass door slides open
-    place(b, fade(load('snd2/s_unlock.mp3', 2.8, 0.9), 0.01, 0.1), 11.05, -6)           # beep-beep unlock
-    place(b, fade(load('snd2/s_keys.mp3', 0.0, 1.1), 0.01, 0.2), 13.55, -2)             # key lands in his hand
-    place(b, fade(load('snd2/s_driveaway.mp3', 4.4, 2.9), 0.15, 1.0), 14.35, -9)        # car pulls away
-    ew = EC.soundtrack(); place(b, ew, 16.5, -1)                                         # end-card taps + hit
+    bw = BA.soundtrack(BK); place(b, bw, 0.0, 0.0)                                      # flaps, ding, chime (slowed board)
+    place(b, fade(load('snd2/s_suitcase.mp3', 1.6, 2.9), 0.25, 0.3), T1, -9)            # wheels on the hall floor
+    place(b, fade(load('snd2/s_suitcase.mp3', 4.6, 2.0), 0.1, 0.5), T2, -15)            # wheels outside, softer
+    place(b, fade(load('snd2/s_door.mp3', 0.05, 1.6), 0.01, 0.4), T2 - 0.15, -7)        # glass door slides open
+    beep = fade(load('snd2/s_unlock.mp3', 2.85, 0.35), 0.005, 0.08)
+    place(b, beep, T2 + 0.85, -6); place(b, beep, T2 + 1.68, -6)                        # one beep per indicator flash
+    place(b, fade(load('snd2/s_keys.mp3', 0.0, 1.1), 0.01, 0.2), T3 + 1.45, -2)         # key lands in his hand
+    place(b, fade(load('snd2/s_driveaway.mp3', 4.4, 2.9), 0.15, 1.0), T4 - 0.15, -9)    # car pulls away
+    ew = EC.soundtrack(); place(b, ew, T5, -1)                                           # end-card taps + hit
     return b
 
 MUSIC = {  # file, source start (s), note
     'A': ('snd2/m_A_cinematic.mp3', 74.3, 'Epic Cinematic Hopeful (ending aligned to the logo)'),
-    'B': ('snd2/m_B_funk.mp3', 9.0 - 4.72, 'Soul Funk Rock Guitar (groove kicks in on READY)'),
+    'B': ('snd2/m_B_funk.mp3', 9.0 - BA.READY_T * BK, 'Soul Funk Rock Guitar (groove kicks in on READY)'),
     'C': ('snd2/m_C_pulse.mp3', 0.0, 'Cinematic Bass Pulses, minimal (filter opens on READY)'),
 }
-READY = 4.72
 def ride():
     """music level automation (dB): low under the flap clatter, up on READY, dipped under the key moments"""
     t = np.arange(N) / SR; g = np.full(N, 0.0, np.float32)
     g += np.where(t < READY, -5.0, 0.0)
     g += np.interp(t, [READY - 0.05, READY + 0.4], [0, 1.5]) * (t < READY + 1.6)
-    for c, w, d in ((11.15, 0.6, -3), (13.8, 0.8, -4), (1.9, 0.6, -2)):
+    for c, w, d in ((T2 + 1.25, 0.7, -3), (T3 + 1.6, 0.8, -4), (BA.LAND_T * BK, 0.6, -2)):
         g += d * np.exp(-((t - c) / w) ** 2)
     g += np.interp(t, [0, 0.6], [-14, 0]) * (t < 0.6)
-    g += np.interp(t, [19.2, 20.0], [0, -18]) * (t > 19.2)
+    g += np.interp(t, [DUR - 0.8, DUR], [0, -18]) * (t > DUR - 0.8)
     return db(g)[:, None]
 
 def music_bus(key):
@@ -114,7 +125,7 @@ def mix(key, S):
     M = music_bus(key); Lm0 = lufs(M); gm = 1.0
     for _ in range(3):
         X = S + M * gm; Lt = lufs(X); fin = db(-14 - Lt)
-        gm *= db((-20.0) - (Lm0 + 20 * np.log10(gm * fin)))
+        gm *= db(MUSIC_LUFS - (Lm0 + 20 * np.log10(gm * fin)))
     X = (S + M * gm); X *= db(-14 - lufs(X))
     X = np.tanh(X * 1.12) / 1.12                                # soft limiter
     X *= db(-14 - lufs(X)); pk = np.abs(X).max()
@@ -137,7 +148,7 @@ if __name__ == '__main__':
     S = sfx_bus()
     for k in (sys.argv[1:] if len(sys.argv) > 1 and sys.argv[1] in MUSIC else MUSIC):
         a = f'final/_reel2_{k}.wav'; wav(a, mix(k, S))
-        out = f'final/CALLRENT-airport-board-{k}.mp4'
+        out = f'final/CALLRENT-airport-board-{k}-v2.mp4'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-i', a, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000',
                         '-shortest', '-movflags', '+faststart', out], check=True)
         print(out)

@@ -147,11 +147,11 @@ def frame(t):
     return fr.convert('RGB')
 
 SR = 48000
-def soundtrack():
+def soundtrack(K=1.0):
     """split-flap clatter from the real flip events, a 'ding' on LANDED and a rising chime on READY"""
-    n = int(DUR * SR); a = np.zeros(n, np.float32); r = np.random.default_rng(11)
+    n = int(DUR * K * SR); a = np.zeros(n, np.float32); r = np.random.default_rng(11)
     def click(t, amp, low=False):
-        i = int(t * SR); L = int(SR * (0.012 if low else 0.006))
+        i = int(t * K * SR); L = int(SR * (0.012 if low else 0.006))
         if i + L >= n: return
         env = np.exp(-np.linspace(0, 7 if low else 9, L)); nz = r.normal(0, 1, L)
         if low: nz = np.convolve(nz, np.ones(6) / 6, 'same')
@@ -165,7 +165,7 @@ def soundtrack():
                     while k < c.t1: click(k + r.random() * 0.01, 0.05); k += 1 / (FPS * 0.75)
                     click(c.t1, 0.16, low=True)                       # the flap lands
     def tone(t, freqs, dur, amp):
-        i = int(t * SR); L = int(dur * SR); tt = np.arange(L) / SR
+        i = int(t * K * SR); L = int(dur * SR); tt = np.arange(L) / SR
         w = sum(np.sin(2 * np.pi * f * tt) * g for f, g in freqs) * np.exp(-tt * 3.2) * np.minimum(1, tt / 0.004)
         a[i:i + L] += (w * amp)[:max(0, min(L, n - i))].astype(np.float32)
     tone(LAND_T + 0.02, [(1318.5, 1), (2637, .25), (3955, .08)], 1.6, 0.22)          # ding
