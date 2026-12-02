@@ -79,9 +79,12 @@ def lufs(x):
 def wav(p, x):
     with wave.open(p, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes())
 
-def mix(music_db=-19.0, target=-16.5):   # -16.5: a quarter quieter than the first cut (-14)
-    S, M = sfx(), music(); M = M * db(music_db - lufs(M))     # music bed normalised, then the whole mix to -14
-    X = S + M; X *= db(-14 - lufs(X)); X = np.tanh(X * 1.1) / 1.1; X *= db(target - lufs(X))
+def mix(music_db=-19.0, target=-16.5, music_cut=-6.0):
+    """levels are set on the reference mix (music at music_db, approved loudness), then the music bed alone is cut by
+    music_cut dB with the same overall gains, so the effects stay exactly where they were (v3: game music at half)"""
+    S, M = sfx(), music(); M = M * db(music_db - lufs(M))
+    R = S + M; g1 = db(-14 - lufs(R)); Y = np.tanh(R * g1 * 1.1) / 1.1; g2 = db(target - lufs(Y))
+    X = np.tanh((S + M * db(music_cut)) * g1 * 1.1) / 1.1 * g2
     pk = np.abs(X).max()
     if pk > 0.89: X *= 0.89 / pk
     print(f'final {lufs(X):.1f} LUFS, peak {20 * np.log10(np.abs(X).max()):.1f} dB'); return X
