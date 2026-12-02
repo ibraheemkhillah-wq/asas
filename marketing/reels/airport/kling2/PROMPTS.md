@@ -34,7 +34,7 @@ Cinematic sunny daytime close-medium shot at the Istanbul Airport arrivals curb.
 
 ## Clip 4 — driving away
 ```
-Cinematic sunny daytime shot. The red Hyundai i20 drives away from Istanbul Airport along the clean, empty road, its red tail lights glowing, one Hyundai emblem and the white rear plate unchanged. The camera follows behind at low height, then slows down and lets the car pull away toward the distance. The terminal, the control tower and the Turkish flag stay in the background, gentle motion blur on the road surface, soft clouds in a bright blue sky. Smooth, stable, realistic motion, the car keeps its exact shape, no other cars.
+Cinematic sunny daytime tracking shot. The red Hyundai i20 hatchback from the start frame drives forward along the clean, empty airport road, past the Istanbul Airport terminal and the control tower. The camera follows behind at low height on a smooth car mount, at first keeping the same distance, then gradually slowing down so the car pulls away ahead and becomes smaller toward the distance. The car keeps its exact shape and colour the whole time: one Hyundai emblem on the tailgate, the i20 badge, the red tail lights glowing, and the same white rear plate with the CALL RENT logo. Its wheels turn realistically and the road lane markings rush underneath with natural motion blur. The blue "Istanbul Airport" sign on the terminal stays fixed and readable, the Turkish flag on its pole waves in the breeze, soft white clouds in a bright blue sky. Smooth, stable, realistic motion, no other cars, no people, 24fps film look.
 ```
 
 ## Sound design (done in the edit, not in Kling)
