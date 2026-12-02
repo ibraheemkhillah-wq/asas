@@ -79,7 +79,7 @@ def lufs(x):
 def wav(p, x):
     with wave.open(p, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes())
 
-def mix(music_db=-19.0, target=-16.5, music_cut=-6.0):
+def mix(music_db=-19.0, target=-16.5, music_cut=-12.0):   # v3: half of v2 (quarter of v1)
     """levels are set on the reference mix (music at music_db, approved loudness), then the music bed alone is cut by
     music_cut dB with the same overall gains, so the effects stay exactly where they were (v3: game music at half)"""
     S, M = sfx(), music(); M = M * db(music_db - lufs(M))
