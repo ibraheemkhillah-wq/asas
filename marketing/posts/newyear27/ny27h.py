@@ -55,19 +55,30 @@ def tracks(cv, paths):
     tint = np.array([0.74, 0.82, 0.94])                              # compacted snow in the grooves: cool, a touch darker
     out = img*(1 + (shade[..., None] - 1)*onsnow[..., None])
     out = out*(1 - G[..., None]*onsnow[..., None]*(1 - tint))
-    return Image.fromarray(out.clip(0, 255).astype(np.uint8)).convert('RGBA')
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8)).convert('RGBA'), G, onsnow
 
 
 def design():
-    cv = Image.open(os.path.join(HERE, 'drift.jpg')).convert('RGBA').resize((W*K, H*K), Image.LANCZOS)
-    y0, h, w, gap = 360, 290, 186, 40; x = (W - (4*w + 3*gap))/2
+    src = Image.open(os.path.join(HERE, 'drift.jpg')).convert('RGBA').resize((W*K, H*K), Image.LANCZOS)
+    DY = 110                                                         # the whole scene sits lower: car and 2027 move down
+    cv = Image.new('RGBA', src.size); cv.paste(src, (0, DY*K))
+    cv.paste(src.crop((0, 0, W*K, DY*K)).transpose(Image.FLIP_TOP_BOTTOM), (0, 0))
+    y0, h, w, gap = 360 + DY, 290, 186, 40; x = (W - (4*w + 3*gap))/2
     paths = []
     for i, ch in enumerate('2027'):
         pts = digit(ch, x + i*(w + gap), y0, w, h)
         if ch == '7':                                                # the 7 runs on, drifts round and ends at the car's rear
-            pts += [(868, y0 + h + 60), (874, 784)]
+            pts += [(868, y0 + h + 60), (874, 784 + DY)]
         paths.append((smooth(pts, 900 if ch == '7' else 500), 1.0))
-    cv = tracks(cv, paths)
+    cv, G, onsnow = tracks(cv, paths)
+    # golden glow in the tracks: a warm core in the grooves and a soft bloom around them
+    S = K; g1 = np.clip(G*1.15, 0, 1)*onsnow; b1 = gaussian_filter(G, 7*S); b2 = gaussian_filter(G, 26*S)
+    core = g1[..., None]; bloom = (0.30*b1/b1.max() + 0.16*b2/b2.max())[..., None]
+    img = np.asarray(cv.convert('RGB')).astype(np.float32)
+    warm = np.array([1.0, 0.80, 0.52], np.float32)                   # light tints the snow; its texture stays
+    img = img*(1 - (core*0.55 + bloom)*(1 - warm))
+    img = img + np.array([255, 205, 120], np.float32)*core*0.16      # a hot line of light deep in the grooves
+    cv = Image.fromarray(img.clip(0, 255).astype(np.uint8)).convert('RGBA')
     wash(cv, [(lambda y: np.clip(1 - y/300, 0, 1)**1.2*0.55, (250, 252, 255))])
     logo(cv)
     d = D(cv); f = F(AR_BLACK, 56); t = 'نهنئكم بحلول عام'; u, dn, wt = ink(t, f); yb = 196 + u
