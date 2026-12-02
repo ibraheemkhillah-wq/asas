@@ -60,6 +60,7 @@ def tracks(cv, paths):
 
 GLOW = (255, 120, 30)
 STYLE = 'neon'
+CLEAN = False
 
 
 def design():
@@ -87,6 +88,7 @@ def design():
     img = img*(1 - a) + col*a
     img = img*(1 - hot[..., None]*0.9) + np.array([255, 252, 245], np.float32)*hot[..., None]*0.9
     cv = Image.fromarray(img.clip(0, 255).astype(np.uint8)).convert('RGBA')
+    if CLEAN: return cv
     wash(cv, [(lambda y: np.clip(1 - y/420, 0, 1)**1.3*0.45, (250, 252, 255))])
     def glow(mask, core, halo, kc=1.0, k1=0.7, k2=0.4, k3=0.0, white_core=0.0):
         nonlocal cv
