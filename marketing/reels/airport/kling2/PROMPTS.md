@@ -24,7 +24,7 @@ Cinematic daytime shot in the bright arrivals hall of Istanbul Airport. Static l
 
 ## Clip 2 — the doors open to the car
 ```
-Cinematic sunny daytime shot at the arrivals exit of Istanbul Airport. The camera follows slowly behind the man at walking pace as he steps out through the open glass doors, pulling his navy blue suitcase toward the red Hyundai i20 parked at the curb. The car stays parked and keeps its exact shape, one Hyundai emblem and the white front plate. As he approaches, the car's orange indicator lights flash twice to unlock. The Turkish flag on its pole waves gently, light clouds drift in the blue sky. Smooth, realistic motion, warm sunlight, steady camera, no other people near the car.
+Cinematic sunny daytime shot at the arrivals exit of Istanbul Airport, seen from inside the terminal. Smooth, slow gimbal shot: the camera glides forward behind the man at his walking pace, keeping the same distance. He walks out through the open glass doorway toward the red Hyundai i20 parked at the curb, pulling the navy blue hard-shell suitcase with his right hand; the suitcase wheels roll smoothly over the shiny floor and onto the pavement. His beige trench coat moves naturally as he walks; his hair, coat, dark jeans and white sneakers stay exactly the same. The red Hyundai i20 stays parked and keeps its exact shape, one Hyundai emblem and the same white front plate. As he steps outside, the car's front indicator lights flash orange twice to unlock. The blue "Arrivals" sign above the door stays fixed and readable. The Turkish flag on its pole waves gently in the breeze, light clouds drift slowly. Warm natural sunlight, realistic motion, no other people near the car, 24fps film look.
 ```
 
 ## Clip 3 — the key handover
