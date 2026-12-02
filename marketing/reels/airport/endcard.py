@@ -19,25 +19,21 @@ def layer(fn):
 
 Q_Y = 470; QTXT = 'المطار؟ الفندق؟ باب بيتك؟'
 import board_anim as BA
-def _text_only(lines):
-    T = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(T)
-    for t, cy, sz, col in lines: d.text((W / 2, cy), t, font=S.F(B.AR_BLACK, sz), fill=col + (255,), anchor='mm', direction='rtl', language='ar')
-    return T
-PANEL_BOX = BA.panel_text([(QTXT, Q_Y, 62, None), ('سيارتك جاهزة…', 590, 64, None), ('على الوقت تماماً', 690, 64, None)])   # navy panel behind the three lines
+_text_only = BA.outline_text
 QUEST = _text_only([(QTXT, Q_Y, 62, (255, 255, 255))])
 # word boundaries (RTL: the first word sits at the right edge)
 f = S.F(B.AR_BLACK, 62); d0 = ImageDraw.Draw(Image.new('L', (4, 4)))
 def tw(s): bb = d0.textbbox((0, 0), s, font=f, direction='rtl', language='ar'); return bb[2] - bb[0]
 full = tw(QTXT); right = W / 2 + full / 2
 CUTS = [right - tw('المطار؟') - 14, right - tw('المطار؟ الفندق؟') - 14, 0]
-L1 = _text_only([('سيارتك جاهزة…', 590, 64, BA.BRIGHT_OR)])
+L1 = _text_only([('سيارتك جاهزة', 590, 64, BA.BRIGHT_OR)])
 L2 = _text_only([('على الوقت تماماً', 690, 64, BA.BRIGHT_OR)])
 def _logo(L):
     lg = Image.open(B.LOGO_NAVY).convert('RGBA'); w = 600; lg = lg.resize((w, int(w * lg.height / lg.width)), Image.LANCZOS)
     L.alpha_composite(lg, ((W - w) // 2, 880)); _logo.h = lg.height
 LOGO = layer(_logo)
 CONT = layer(lambda L: S.contacts(L, 880 + _logo.h + 110, NAVY))
-NOTE = layer(lambda L: Q.ink(L, 'خدمة الاستلام والتسليم برسوم إضافية · وفق الشروط والأحكام', 1800, 28, (40, 52, 70), S.F('NotoKufiArabic-Medium.ttf', 30)))
+NOTE = layer(lambda L: Q.ink(L, 'خدمة الاستلام والتسليم برسوم إضافية · وفق الشروط والأحكام', 1420, 28, (40, 52, 70), S.F('NotoKufiArabic-Medium.ttf', 30)))
 
 def put(fr, L, a, scale=1.0, dy=0):
     if a <= 0: return
@@ -57,7 +53,6 @@ def frame(t):
         p = ease((t - qt) / 0.22)
         if p > 0: edge = edge + (cut - edge) * p if p < 1 else cut
         if p < 1: break
-    put(fr, PANEL_BOX, ease(t / 0.25), 0.96 + 0.04 * ease(t / 0.35))
     if t >= Q_T[0]:
         m = np.zeros(W, np.float32); x = np.arange(W); m = np.clip((x - edge) / 24 + 1, 0, 1)
         arr = np.asarray(QUEST).astype(np.float32); arr[..., 3] *= m[None, :]

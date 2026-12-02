@@ -125,27 +125,23 @@ shadow = Image.new('RGBA', (W, H), (0, 0, 0, 0)); shadow.alpha_composite(Image.n
 BG.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(24)))
 
 PANEL = (16, 38, 66)
-def panel_text(lines, pad_x=56, pad_y=34, alpha=228):
-    """lines: (text, cy, size, colour) — drawn on a rounded navy panel for contrast on any background"""
-    L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(L); boxes = []
+def outline_text(lines, stroke=7):
+    """lines: (text, cy, size, colour) — no box: bold text with a dark navy outline and a soft shadow, readable on any background"""
+    L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sh = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     for t, cy, sz, col in lines:
-        f = S.F(B.AR_BLACK, sz); bb = d.textbbox((W / 2, cy), t, font=f, anchor='mm', direction='rtl', language='ar'); boxes.append(bb)
-    x0 = min(b[0] for b in boxes) - pad_x; x1 = max(b[2] for b in boxes) + pad_x
-    y0 = min(b[1] for b in boxes) - pad_y; y1 = max(b[3] for b in boxes) + pad_y
-    sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((x0, y0 + 12, x1, y1 + 12), radius=34, fill=(0, 0, 0, 90))
-    L.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)))
-    ImageDraw.Draw(L).rounded_rectangle((x0, y0, x1, y1), radius=34, fill=PANEL + (alpha,))
-    d = ImageDraw.Draw(L)
-    for t, cy, sz, col in lines:
-        if col is not None: d.text((W / 2, cy), t, font=S.F(B.AR_BLACK, sz), fill=col + (255,), anchor='mm', direction='rtl', language='ar')
-    return L
+        if col is None: continue
+        f = S.F(B.AR_BLACK, sz); kw = dict(font=f, anchor='mm', direction='rtl', language='ar')
+        ImageDraw.Draw(sh).text((W / 2, cy + 8), t, fill=(0, 0, 0, 150), stroke_width=stroke + 6, stroke_fill=(0, 0, 0, 150), **kw)
+        ImageDraw.Draw(L).text((W / 2, cy), t, fill=col + (255,), stroke_width=stroke, stroke_fill=PANEL + (255,), **kw)
+    sh = sh.filter(ImageFilter.GaussianBlur(14)); sh.alpha_composite(L); return sh
+panel_text = outline_text
 BRIGHT_OR = (255, 150, 82)
 
 def text_layer(lines):
     L = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     for t, cy, sz, col in lines: Q.ink(L, t, cy, sz, col)
     return L
-HOOK = panel_text([('رحلات كثيرة… مؤجّلة', 360, 80, (255, 255, 255))])
+HOOK = panel_text([('رحلات كثيرة مؤجّلة', 360, 84, (255, 255, 255))])
 CLOSE = panel_text([('إلا رحلتك معنا', 330, 82, (255, 255, 255)), ('تبدأ الآن', 452, 104, BRIGHT_OR)])
 
 def frame(t):

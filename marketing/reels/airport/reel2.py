@@ -150,7 +150,7 @@ if __name__ == '__main__':
     S_ref = sfx_bus(1.0); S = sfx_bus(0.5)                      # flap clatter at half level (-6 dB)
     for k in (sys.argv[1:] if len(sys.argv) > 1 and sys.argv[1] in MUSIC else MUSIC):
         a = f'final/_reel2_{k}.wav'; wav(a, mix(k, S, S_ref))
-        out = f'final/CALLRENT-airport-board-{k}-v3.mp4'
+        out = f'final/CALLRENT-airport-board-{k}-v4.mp4'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-i', a, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000',
                         '-shortest', '-movflags', '+faststart', out], check=True)
         print(out)
