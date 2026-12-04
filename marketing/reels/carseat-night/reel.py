@@ -179,7 +179,7 @@ if __name__ == '__main__':
     S = sfx()
     for k in [a for a in sys.argv[1:] if a in MUSIC] or MUSIC:
         a = f'final/_audio_{k}.wav'; wav(a, mix(k, S))
-        out = f'final/CALLRENT-carseat-night-{k}-v4.mp4'
+        out = f'final/CALLRENT-carseat-night-{k}-v5.mp4'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-i', a, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000',
                         '-shortest', '-movflags', '+faststart', out], check=True)
         print(out)

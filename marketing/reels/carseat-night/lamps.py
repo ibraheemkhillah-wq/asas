@@ -7,10 +7,12 @@ def _img(a): return Image.fromarray(np.clip(a * 255, 0, 255).astype('uint8'))
 def _arr(im): return np.asarray(im, np.float32) / 255
 def masks(f):
     r, g, b = f[..., 0], f[..., 1], f[..., 2]
-    core = ((r > 225) & (g > 70) & (g < 0.78 * r) & (b < 0.75 * g + 40)).astype(np.float32)
-    band = np.zeros_like(core); band[950:1250, :760] = 1          # tail lights only; the terminal lights above stay untouched
+    lum = (r + g + b) / 3
+    core = ((r > 215) & (lum > 120) & (r - b > 60)).astype(np.float32)     # v5: whole lit lamp (red + orange-white core)
+    band = np.zeros_like(core); band[950:1125, :760] = 1                  # tail lights only (not the terminal, not the bumper streak)
     core *= band
-    lens = _arr(_img(core).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(2)))   # whole lit lens area
+    core *= (_arr(_img(core).filter(ImageFilter.GaussianBlur(9))) > 0.10)  # keep the lamp blobs, drop stray specks
+    lens = _arr(_img(core).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(2)))
     bloom = _arr(_img(core).filter(ImageFilter.GaussianBlur(14)))
     return core, np.clip(lens * 1.6, 0, 1), bloom
 def flash(f, on):
