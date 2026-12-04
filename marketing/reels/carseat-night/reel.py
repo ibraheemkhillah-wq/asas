@@ -16,11 +16,11 @@ W, H, FPS, SR = 1080, 1920, 24, 48000
 NAVY = (16, 38, 66); OR = (255, 150, 82); WHITE = (255, 255, 255)
 
 # ---------------- timeline ----------------
-CLIPS = [('clips/1-arrive.mp4', 0.00, 4.80), ('clips/2-seat-ready.mp4', 0.10, 3.60),
-         ('clips/3-seat.mp4', 0.15, 4.95), ('clips/4-drive.mp4', 0.00, 3.60)]
+CLIPS = [('clips/1-arrive.mp4', 0.00, 5.00, 1.25), ('clips/2-seat-ready.mp4', 0.10, 3.60, 1.0),   # (file, src in, src out, speed)
+         ('clips/3-seat.mp4', 0.15, 4.95, 1.40), ('clips/4-drive.mp4', 0.00, 3.60, 1.0)]       # v2: walk 1.25x, seat 1.4x
 XF = 0.25                                          # dissolve between clips
 STARTS = []; t = 0.0
-for _, a, b in CLIPS: STARTS.append(t); t += b - a
+for _, a, b, sp in CLIPS: STARTS.append(t); t += (b - a) / sp
 END0 = t - 0.20                                    # end card starts (0.45 s dissolve)
 DUR = END0 + 4.0
 
@@ -28,9 +28,10 @@ def frames(path, t0, t1):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(t0), '-t', str(t1 - t0 + XF + 0.1), '-i', path,
                           '-vf', f'fps={FPS},scale={W}:{H}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
-F = [frames(p, a, b) for p, a, b in CLIPS]
-def at(k, s):
-    i = int(np.clip(round(s * FPS), 0, len(F[k]) - 1)); return F[k][i].astype(np.float32)
+F = [frames(p, a, b + XF * sp) for p, a, b, sp in CLIPS]
+def at(k, s):                                      # s = edit time inside the clip; played at the clip's speed, frames blended
+    x = s * CLIPS[k][3] * FPS; i = int(np.clip(np.floor(x), 0, len(F[k]) - 1)); j = min(i + 1, len(F[k]) - 1); w = x - np.floor(x)
+    return F[k][i].astype(np.float32) * (1 - w) + F[k][j].astype(np.float32) * w
 
 def ease(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
 def back(x, k=1.5): x = min(max(x, 0.0), 1.0) - 1; return x * x * ((k + 1) * x + k) + 1
@@ -60,6 +61,10 @@ def put(fr, L, cx, cy, a=1.0, s=1.0):
     fr.alpha_composite(L, (int(cx - L.width / 2), int(cy - L.height / 2)))
 
 last = F[3][min(len(F[3]) - 1, int((CLIPS[3][2] - CLIPS[3][1] + 0.1) * FPS))]
+import lamps
+FLASHES = [(0.45, 0.30), (0.95, 0.30)]             # clip-2 time: key-fob unlock, lamps on twice
+def lamp_on(u):
+    return max([ease((u - a) / 0.05) * (1 - ease((u - a - d) / 0.12)) for a, d in FLASHES] + [0.0])
 EBG = Image.fromarray(last).convert('RGBA').filter(ImageFilter.GaussianBlur(18))
 EBG.alpha_composite(Image.new('RGBA', (W, H), (6, 12, 22, 165)))
 def fit(t, size, col, maxw=930):
@@ -91,12 +96,14 @@ def frame(t):
     if t >= END0:
         e = endcard(t - END0)
         if t < END0 + 0.45:
-            k = ease((t - END0) / 0.45); c = at(3, CLIPS[3][2] - CLIPS[3][1] - 0.2 + (t - END0)); return c * (1 - k) + e * k
+            k = ease((t - END0) / 0.45); c = at(3, (CLIPS[3][2] - CLIPS[3][1]) / CLIPS[3][3] - 0.2 + (t - END0)); return c * (1 - k) + e * k
         return e
     k = max(i for i in range(4) if STARTS[i] <= t)
     f = at(k, t - STARTS[k])
+    if k == 1: f = lamps.flash(f, lamp_on(t - STARTS[k]))
     if k > 0 and t - STARTS[k] < XF:                   # dissolve from the tail of the previous clip
         a = ease((t - STARTS[k]) / XF); p = at(k - 1, t - STARTS[k - 1])
+        if k == 2: p = lamps.flash(p, 0.0)
         f = p * (1 - a) + f * a
     return f
 
@@ -117,11 +124,11 @@ def place(bus, x, t, g=0.0):
 def sfx():
     b = np.zeros((N, 2), np.float32); S2, S3, S4 = STARTS[1], STARTS[2], STARTS[3]
     place(b, fade(load('s_ambience.mp3', 34.0, END0 + 1.0), 0.8, 1.2), 0.0, -12)          # quiet wet-road night air
-    place(b, fade(load('s_suitcase.mp3', 1.6, 4.9), 0.3, 0.6), 0.0, -15)                  # suitcase wheels on wet tiles
+    place(b, fade(load('s_suitcase.mp3', 1.6, 4.1), 0.3, 0.5), 0.0, -14)                  # suitcase wheels on wet tiles
     beep = fade(load('s_unlock.mp3', 2.85, 0.35), 0.005, 0.08)
-    place(b, beep, S2 + 0.55, -14); place(b, beep, S2 + 0.80, -16)                         # unlock chirp
-    place(b, fade(load('s_giggle.mp3', 0.15, 2.9), 0.02, 0.5), S3 + 1.0, -13)              # the boy giggles
-    place(b, fade(load('s_door_close.mp3'), 0.002, 0.1), S4 - 0.12, -10)                   # door closes on the cut
+    place(b, beep, S2 + FLASHES[0][0], -10); place(b, beep, S2 + FLASHES[1][0], -10)       # chirp on each lamp flash
+    place(b, fade(load('s_giggle.mp3', 0.15, 2.9), 0.02, 0.4), S3 + 0.35, -7)              # the boy giggles, livelier
+    place(b, fade(load('s_door_close.mp3'), 0.002, 0.1), S4 - 0.12, -8)                   # door closes on the cut
     place(b, fade(load('s_driveaway.mp3', 4.4, 4.2), 0.2, 1.4), S4 + 0.05, -15)            # calm pull-away
     return b
 
@@ -135,7 +142,7 @@ def music(key):
     m = np.concatenate([m, np.zeros((max(0, N - len(m)), 2), np.float32)])[:N]
     t = np.arange(N) / SR; g = np.zeros(N, np.float32)
     g += np.interp(t, [0, 1.2], [-18, 0]) * (t < 1.2)                                       # fade in
-    g += -3.0 * np.exp(-((t - (STARTS[2] + 1.8)) / 1.0) ** 2)                               # dip under the giggle
+    g += -2.5 * np.exp(-((t - (STARTS[2] + 1.3)) / 0.9) ** 2)                               # small dip under the giggle
     g += np.interp(t, [END0 - 0.3, END0 + 0.6], [0, 1.5]) * (t > END0 - 0.3)                # lift on the end card
     g += np.interp(t, [DUR - 1.6, DUR], [0, -30]) * (t > DUR - 1.6)                         # fade out
     return m * db(g)[:, None]
@@ -170,7 +177,7 @@ if __name__ == '__main__':
     S = sfx()
     for k in [a for a in sys.argv[1:] if a in MUSIC] or MUSIC:
         a = f'final/_audio_{k}.wav'; wav(a, mix(k, S))
-        out = f'final/CALLRENT-carseat-night-{k}.mp4'
+        out = f'final/CALLRENT-carseat-night-{k}-v2.mp4'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-i', a, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000',
                         '-shortest', '-movflags', '+faststart', out], check=True)
         print(out)
