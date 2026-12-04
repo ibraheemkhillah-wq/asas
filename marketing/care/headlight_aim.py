@@ -157,7 +157,7 @@ def wall_pattern(cv, box, drop_ok=True, kick=True):
 
 # ---- slides ------------------------------------------------------------------------------------------------
 def cover():
-    cv = bg('lamp-1-cover.jpg', top=0.92, t_end=620, b_start=1060)
+    cv = bg('lamp-1-cover-plate.jpg', top=0.92, t_end=620, b_start=1060)
     d = D(cv); nc.chrome(cv, d, 1, TOTAL)
     lines = [('هل أنوار سيارتك', Wh, 78), ('مضبوطة بشكل صحيح؟', O, 80)]
     y = 300 - 26; draws = []
