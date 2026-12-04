@@ -7,8 +7,8 @@ def _img(a): return Image.fromarray(np.clip(a * 255, 0, 255).astype('uint8'))
 def _arr(im): return np.asarray(im, np.float32) / 255
 def masks(f):
     r, g, b = f[..., 0], f[..., 1], f[..., 2]
-    core = ((r > 225) & (g > 70) & (g < 0.9 * r) & (b < 0.75 * g + 40)).astype(np.float32)
-    band = np.zeros_like(core); band[760:1260, :760] = 1
+    core = ((r > 225) & (g > 70) & (g < 0.78 * r) & (b < 0.75 * g + 40)).astype(np.float32)
+    band = np.zeros_like(core); band[950:1250, :760] = 1          # tail lights only; the terminal lights above stay untouched
     core *= band
     lens = _arr(_img(core).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(6)))   # whole lit lens area
     bloom = _arr(_img(core).filter(ImageFilter.GaussianBlur(30)))

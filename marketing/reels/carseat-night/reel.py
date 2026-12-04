@@ -37,12 +37,11 @@ def ease(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
 def back(x, k=1.5): x = min(max(x, 0.0), 1.0) - 1; return x * x * ((k + 1) * x + k) + 1
 
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-VIG = (1 - 0.30 * np.clip(np.sqrt(((xx - W / 2) / (W * 0.62)) ** 2 + ((yy - H / 2) / (H * 0.62)) ** 2) - 0.35, 0, 1) ** 1.6)[..., None]
+VIG = (1 - 0.18 * np.clip(np.sqrt(((xx - W / 2) / (W * 0.62)) ** 2 + ((yy - H / 2) / (H * 0.62)) ** 2) - 0.35, 0, 1) ** 1.6)[..., None]
 RNG = np.random.default_rng(5)
 GRAIN = [RNG.normal(0, 3.2, (H // 2, W // 2, 1)).astype(np.float32) for _ in range(6)]
-def finish(f, i):
-    g = GRAIN[i % 6].repeat(2, 0).repeat(2, 1)
-    return np.clip(f * VIG + g, 0, 255)
+def finish(f, i):                                  # v3: no grain (it softened the image), only a light vignette
+    return np.clip(f * VIG, 0, 255)
 
 # ---------------- end card ----------------
 def outline_text(t, size, col, stroke=7, font=B.AR_BLACK):
@@ -165,7 +164,7 @@ def mix(key, S):
 
 def render_video(out):
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                          '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.1', '-pix_fmt', 'yuv420p', '-crf', '14', '-preset', 'slow', out],
+                          '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.1', '-pix_fmt', 'yuv420p', '-crf', '12', '-preset', 'slow', out],
                          stdin=subprocess.PIPE)
     for i in range(int(DUR * FPS)): p.stdin.write(finish(frame(i / FPS), i).astype(np.uint8).tobytes())
     p.stdin.close(); p.wait()
@@ -177,7 +176,7 @@ if __name__ == '__main__':
     S = sfx()
     for k in [a for a in sys.argv[1:] if a in MUSIC] or MUSIC:
         a = f'final/_audio_{k}.wav'; wav(a, mix(k, S))
-        out = f'final/CALLRENT-carseat-night-{k}-v2.mp4'
+        out = f'final/CALLRENT-carseat-night-{k}-v3.mp4'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-i', a, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000',
                         '-shortest', '-movflags', '+faststart', out], check=True)
         print(out)
