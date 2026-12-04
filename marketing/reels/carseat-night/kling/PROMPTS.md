@@ -1,10 +1,12 @@
 # Kling prompts: car seat reel «وصلتم متأخرين؟» (night, 9:16, 20 s)
 
+**Look rule (from clip 1, approved): no falling rain in any clip, only wet glossy ground and reflections after the rain.**
+
 Settings for every clip: Kling (latest model) · Image to Video · start frame only (no end frame) · 1080p · 5 s · Adaptive ratio (takes 9:16 from the image) · Standard dynamic range · Output 1 · generated audio OFF (sound is designed in the edit).
 
 Negative prompt (all clips):
 ```
-different person, face changing, distorted face, extra fingers, deformed hands, extra arms, extra people in foreground, sad expression, changing clothes, morphing suitcase, garbled text, changing sign text, flickering lights, camera shake, daytime, blurry
+different person, face changing, distorted face, extra fingers, deformed hands, extra arms, extra people in foreground, sad expression, changing clothes, morphing suitcase, garbled text, changing sign text, flickering lights, camera shake, daytime, blurry, rain, falling rain, raindrops falling, rain streaks, drizzle, storm
 ```
 
 ## Clip 1 — arrival (start frame: 1-arrive-start.png, used 0–5 s)
@@ -14,5 +16,5 @@ Cinematic night shot outside the arrivals exit of Istanbul Airport, light rain. 
 
 ## Clip 2 — the car is ready (start frame: 2-seat-ready-start.png, used 5–9 s)
 ```
-Cinematic night shot at the arrivals curb of Istanbul Airport in light rain. The red Hyundai i20 hatchback from the start frame is parked and completely still, its rear passenger door already wide open; inside, a warm interior dome light softly glows over the green-grey child car seat installed on the back seat, facing the rear. Very slow, smooth dolly push-in toward the open rear door, slightly low angle, ending a little closer to the glowing car seat. Fine raindrops fall through the warm yellow street lights and bounce gently on the car roof; the wet asphalt and curb reflect the red tail lights and golden lights; the illuminated glass terminal and the "Istanbul Airport" sign glow softly in the background; the Turkish flag on its pole waves slowly in the wind. The car keeps its exact shape and color, one Hyundai emblem, the i20 badge, and the same white rear plate with the CALL RENT logo, sharp and unchanged. The child car seat keeps its exact shape, color and position. No people, calm and welcoming mood, realistic rain, shallow depth of field, warm-and-blue night color grade, 24fps film look.
+Cinematic night shot at the arrivals curb of Istanbul Airport, just after the rain has stopped: no rain is falling, only wet surfaces. The red Hyundai i20 hatchback from the start frame is parked and completely still, its rear passenger door already wide open; inside, a warm interior dome light softly glows over the green-grey child car seat installed on the back seat, facing the rear. Very slow, smooth dolly push-in toward the open rear door, slightly low angle, ending a little closer to the glowing car seat. Still air, no falling rain, a few tiny water droplets resting still on the car body; the wet asphalt and curb reflect the red tail lights and golden lights; the illuminated glass terminal and the "Istanbul Airport" sign glow softly in the background; the Turkish flag on its pole waves slowly in the wind. The car keeps its exact shape and color, one Hyundai emblem, the i20 badge, and the same white rear plate with the CALL RENT logo, sharp and unchanged. The child car seat keeps its exact shape, color and position. No people, calm and welcoming mood, dry air with glossy wet ground exactly like the start frame, shallow depth of field, warm-and-blue night color grade, 24fps film look.
 ```
