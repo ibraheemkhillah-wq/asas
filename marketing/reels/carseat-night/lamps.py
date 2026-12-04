@@ -10,8 +10,8 @@ def masks(f):
     core = ((r > 225) & (g > 70) & (g < 0.78 * r) & (b < 0.75 * g + 40)).astype(np.float32)
     band = np.zeros_like(core); band[950:1250, :760] = 1          # tail lights only; the terminal lights above stay untouched
     core *= band
-    lens = _arr(_img(core).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(6)))   # whole lit lens area
-    bloom = _arr(_img(core).filter(ImageFilter.GaussianBlur(30)))
+    lens = _arr(_img(core).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(2)))   # whole lit lens area
+    bloom = _arr(_img(core).filter(ImageFilter.GaussianBlur(14)))
     return core, np.clip(lens * 1.6, 0, 1), bloom
 def flash(f, on):
     """on: 0 = lamps off, 1 = lamps fully on (original + glow)"""
@@ -23,5 +23,5 @@ def flash(f, on):
     if len(ys) and on > 0.01:
         yy, xx = np.mgrid[0:H, 0:W]
         spill = np.exp(-(((xx - xs.mean()) / 420) ** 2 + ((yy - (ys.max() + 280)) / 240) ** 2)).astype(np.float32) * (yy > ys.max() + 80)
-        out = out + on * (bloom[..., None] * red * 1.3 + spill[..., None] * red * 0.18)
+        out = out + on * (bloom[..., None] * red * 0.9 + spill[..., None] * red * 0.10)   # tight glow, little haze
     return np.clip(out, 0, 255)

@@ -18,7 +18,7 @@ NAVY = (16, 38, 66); OR = (255, 150, 82); WHITE = (255, 255, 255)
 # ---------------- timeline ----------------
 CLIPS = [('clips/1-arrive.mp4', 0.00, 5.00, 1.25), ('clips/2-seat-ready.mp4', 0.10, 3.60, 1.0),   # (file, src in, src out, speed)
          ('clips/3-seat.mp4', 0.15, 4.95, 1.40), ('clips/4-drive.mp4', 0.00, 3.60, 1.0)]       # v2: walk 1.25x, seat 1.4x
-XF = 0.25                                          # dissolve between clips
+XF = 0.0                                           # v4: hard cuts (the dissolves looked like ghosting)
 STARTS = []; t = 0.0
 for _, a, b, sp in CLIPS: STARTS.append(t); t += (b - a) / sp
 END0 = t - 0.20                                    # end card starts (0.45 s dissolve)
@@ -30,8 +30,11 @@ def frames(path, t0, t1):
     return np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
 F = [frames(p, a, b + XF * sp) for p, a, b, sp in CLIPS]
 def at(k, s):                                      # s = edit time inside the clip; played at the clip's speed, frames blended
-    x = s * CLIPS[k][3] * FPS; i = int(np.clip(np.floor(x), 0, len(F[k]) - 1)); j = min(i + 1, len(F[k]) - 1); w = x - np.floor(x)
-    return F[k][i].astype(np.float32) * (1 - w) + F[k][j].astype(np.float32) * w
+    i = int(np.clip(round(s * CLIPS[k][3] * FPS + 1e-6), 0, len(F[k]) - 1))   # v4: nearest frame, no blending (no ghosting)
+    return F[k][i].astype(np.float32)
+def sharpen(f):                                    # v4: crisp detail on the AI footage
+    im = Image.fromarray(np.clip(f, 0, 255).astype('uint8')).filter(ImageFilter.UnsharpMask(radius=2.2, percent=70, threshold=2))
+    return np.asarray(im, np.float32)
 
 def ease(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
 def back(x, k=1.5): x = min(max(x, 0.0), 1.0) - 1; return x * x * ((k + 1) * x + k) + 1
@@ -98,7 +101,7 @@ def frame(t):
             k = ease((t - END0) / 0.45); c = at(3, (CLIPS[3][2] - CLIPS[3][1]) / CLIPS[3][3] - 0.2 + (t - END0)); return c * (1 - k) + e * k
         return e
     k = max(i for i in range(4) if STARTS[i] <= t)
-    f = at(k, t - STARTS[k])
+    f = sharpen(at(k, t - STARTS[k]))
     if k == 1: f = lamps.flash(f, lamp_on(t - STARTS[k]))
     if k > 0 and t - STARTS[k] < XF:                   # dissolve from the tail of the previous clip
         a = ease((t - STARTS[k]) / XF); p = at(k - 1, t - STARTS[k - 1])
@@ -176,7 +179,7 @@ if __name__ == '__main__':
     S = sfx()
     for k in [a for a in sys.argv[1:] if a in MUSIC] or MUSIC:
         a = f'final/_audio_{k}.wav'; wav(a, mix(k, S))
-        out = f'final/CALLRENT-carseat-night-{k}-v3.mp4'
+        out = f'final/CALLRENT-carseat-night-{k}-v4.mp4'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-i', a, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000',
                         '-shortest', '-movflags', '+faststart', out], check=True)
         print(out)
