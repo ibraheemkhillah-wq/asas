@@ -10,8 +10,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import brand as B
 W, H, FPS, SR = 1080, 1920, 30, 48000
-DUR = 21.0
-S0 = 2.0                                               # v4: story starts after the rental pickup intro
+DUR = 22.8
+S0 = 3.8                                               # v4: story starts after the rental pickup intro
 NAVY = (16, 38, 66); OR = (255, 150, 82); RED = (255, 69, 58); AMBER = (255, 176, 32); WHITE = (255, 255, 255)
 SCR = '/tmp/claude-0/-home-user-asas/d21a85a7-6665-5900-89b1-ab98434bf7ea/scratchpad/'
 FK, FKB, FKM = B.AR_BLACK, B.AR_BOLD, 'NotoKufiArabic-Medium.ttf'
@@ -27,7 +27,7 @@ T_N = [S0 + x for x in (1.2, 2.8, 4.0, 6.4, 7.6, 8.6, 9.2)]               # warn
 T_LIVE = S0 + 5.0                                           # live fee counter appears
 T_GLITCH, T_SWIPE, T_CR = S0 + 9.8, S0 + 10.25, S0 + 11.25            # glitch, swipe-away, CALL & RENT notification
 T_PUSH, T_END = S0 + 12.0, S0 + 15.4
-T_PICK, SPIN0, SPIN1 = 0.3, 1.35, 2.95                # pickup notification, clock spin 09:00 → 02:14
+T_PICK, SPIN0, SPIN1 = 0.3, 2.9, 4.8                  # v5: pickup card held ~2.6 s, slower 1.9 s clock spin                # pickup notification, clock spin 09:00 → 02:14
 def day(t): return 1 - ease((t - SPIN0) / (SPIN1 - SPIN0))                             # push-in on the phone, end card
 def km_over(t): return int(np.interp(t, [T_LIVE, S0 + 6.4, S0 + 7.6, S0 + 9.6], [0, 10, 20, 30]))
 def danger(t):                                         # 0 calm … 1 full alarm
@@ -244,7 +244,7 @@ def screen(t):
     d.text((SW / 2, 218), date, font=DATE_F, fill=(225, 230, 240, 255), anchor='mm')
     d.text((SW / 2, 330), f'{hh:02d}:{mm:02d}', font=CLOCK_F, fill=(238, 242, 250, 255) if not spin else (255, 220, 170, 255), anchor='mm')
     if T_PICK <= t < SPIN0 + 0.6:                       # rental pickup notification
-        u = (t - T_PICK) / 0.4; out = ease((t - SPIN0 - 0.1) / 0.45)
+        u = (t - T_PICK) / 0.4; out = ease((t - SPIN0 - 0.15) / 0.6)
         c = PICK_CARD; ar = np.asarray(c).copy(); ar[..., 3] = (ar[..., 3] * ease(u) * (1 - out)).astype('uint8')
         s.alpha_composite(Image.fromarray(ar), (22, int(460 - 70 * (1 - back(u)) - 120 * out)))
     y0 = 460
@@ -467,12 +467,12 @@ def audio(out, target=-17.0, music_lufs=-21.0):
 if __name__ == '__main__':
     os.makedirs('final', exist_ok=True)
     if '--preview' in sys.argv:
-        ts = [0.8, 1.9, 2.6, 3.4, 5.2, 8.0, 11.5, 11.9, 12.6, 13.6, 15.8, 20.0]
+        ts = [0.8, 2.4, 3.4, 4.2, 5.6, 9.8, 13.3, 13.7, 14.4, 15.4, 17.6, 21.8]
         s = Image.new('RGB', (6 * 272, 2 * 484), 'white')
         for i, t in enumerate(ts): s.paste(Image.fromarray(np.clip(frame(t), 0, 255).astype('uint8')).resize((270, 480)), ((i % 6) * 272, (i // 6) * 484))
         s.save(SCR + 'notify_prev.jpg', quality=90); print('preview'); sys.exit()
     if '--audio-only' not in sys.argv: render('final/_video.mp4')
     audio('final/_audio.wav')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'final/_video.mp4', '-i', 'final/_audio.wav', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k',
-                    '-ar', '48000', '-shortest', '-movflags', '+faststart', 'final/CALLRENT-openkm-notify-v4.mp4'], check=True)
-    print('final/CALLRENT-openkm-notify-v4.mp4')
+                    '-ar', '48000', '-shortest', '-movflags', '+faststart', 'final/CALLRENT-openkm-notify-v5.mp4'], check=True)
+    print('final/CALLRENT-openkm-notify-v5.mp4')
