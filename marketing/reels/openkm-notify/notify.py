@@ -47,7 +47,7 @@ def background(t):
         s = L['size'] * (0.4 + 1.8 * u); a = min(1, u * 3) * (1 - max(0, u - 0.85) / 0.15)
         c = np.array(L['col'], np.float32)
         c = c * (1 - 0.6 * dz) + np.array([255, 50, 40]) * 0.6 * dz
-        c = c * (1 - 0.35 * calm) + np.array([255, 150, 82]) * 0.35 * calm
+        c = c * (1 - 0.55 * calm) + np.array([70, 220, 140]) * 0.55 * calm      # v3: soothing green after CALL & RENT
         d.ellipse((x - s, y - s, x + s, y + s), fill=tuple(int(v * a * 0.85) for v in c))
     im = im.filter(ImageFilter.GaussianBlur(9)).resize((W, H), Image.BILINEAR)
     a = np.asarray(im, np.float32)
@@ -65,16 +65,29 @@ def rounded_mask(w, h, r):
     m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, w - 1, h - 1), radius=r, fill=255); return m
 SCREEN_MASK = rounded_mask(SW, SH, 96)
 def phone_body():
-    im = Image.new('RGBA', (PW + 120, PH + 120), (0, 0, 0, 0))
-    sh = Image.new('RGBA', im.size, (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((60, 80, 60 + PW, 80 + PH), radius=112, fill=(0, 0, 0, 200))
-    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(30)))
+    """v3: realistic titanium phone: brushed metal rim with a light falloff, thin black glass border, lit buttons"""
+    PAD = 60; im = Image.new('RGBA', (PW + 2 * PAD, PH + 2 * PAD), (0, 0, 0, 0))
+    sh = Image.new('RGBA', im.size, (0, 0, 0, 0)); ImageDraw.Draw(sh).rounded_rectangle((PAD + 10, PAD + 30, PAD + PW + 10, PAD + PH + 30), radius=116, fill=(0, 0, 0, 220))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(34)))
+    # metal rim: horizontal + vertical light falloff (light from the upper left, like street light through the windscreen)
+    gx = np.linspace(0, 1, PW)[None, :]; gy = np.linspace(0, 1, PH)[:, None]
+    lum = 70 + 85 * np.exp(-((gx - 0.08) / 0.18) ** 2) + 40 * np.exp(-((gy - 0.12) / 0.25) ** 2) - 25 * gx
+    rim = np.stack([lum * 0.98, lum, lum * 1.05], -1)
+    rim += np.random.default_rng(2).normal(0, 2.2, (PH, 1, 1))                         # brushed texture
+    rimI = Image.fromarray(np.clip(rim, 0, 255).astype('uint8')).convert('RGBA'); rimI.putalpha(rounded_mask(PW, PH, 116))
+    im.alpha_composite(rimI, (PAD, PAD))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((60, 60, 60 + PW, 60 + PH), radius=112, fill=(28, 30, 36, 255))
-    d.rounded_rectangle((60, 60, 60 + PW, 60 + PH), radius=112, outline=(120, 124, 134, 255), width=3)     # titanium edge
-    d.rounded_rectangle((63, 63, 57 + PW, 57 + PH), radius=110, outline=(58, 60, 68, 255), width=2)
-    for y0, y1 in ((330, 420), (450, 540)): d.rounded_rectangle((54, y0, 60, y1), radius=3, fill=(90, 94, 104, 255))   # side buttons
-    d.rounded_rectangle((60 + PW, 400, 66 + PW, 560), radius=3, fill=(90, 94, 104, 255))
+    d.rounded_rectangle((PAD + 1, PAD + 1, PAD + PW - 2, PAD + PH - 2), radius=115, outline=(210, 214, 222, 150), width=2)   # chamfer highlight
+    d.rounded_rectangle((PAD + 7, PAD + 7, PAD + PW - 8, PAD + PH - 8), radius=110, fill=(4, 4, 6, 255))                    # glass + black border
+    for y0, y1 in ((330, 410), (440, 520)):                                              # volume buttons (left), power (right)
+        d.rounded_rectangle((PAD - 7, y0, PAD + 2, y1), radius=4, fill=(150, 154, 162, 255)); d.line([(PAD - 6, y0 + 4), (PAD - 6, y1 - 4)], fill=(205, 208, 214, 255), width=2)
+    d.rounded_rectangle((PAD - 7, 250, PAD + 2, 292), radius=4, fill=(150, 154, 162, 255))
+    d.rounded_rectangle((PAD + PW - 2, 400, PAD + PW + 7, 560), radius=4, fill=(120, 124, 132, 255))
+    for x in (PAD + 160, PAD + PW - 160):                                               # antenna lines
+        d.line([(x, PAD), (x, PAD + 7)], fill=(60, 62, 68, 255), width=4); d.line([(x, PAD + PH - 7), (x, PAD + PH)], fill=(60, 62, 68, 255), width=4)
     return im
+BEZ = 18; SW, SH = PW - 2 * BEZ, PH - 2 * BEZ
+SCREEN_MASK = rounded_mask(SW, SH, 98)
 PHONE = phone_body()
 # wallpaper: deep navy with a warm road-light glow
 yy, xx = np.mgrid[0:SH, 0:SW].astype(np.float32)
@@ -118,7 +131,7 @@ def card(icon, app, title, body, accent=None, glow=None, h=168):
     ic = icon.resize((84, 84), Image.LANCZOS); im.alpha_composite(ic, (CW - 84 - 22, (h - 84) // 2))
     x = CW - 84 - 22 - 20
     d.text((x, 34), app, font=F(FKM, 24), fill=(200, 205, 215, 255), anchor='rm', **AR)
-    d.text((26, 34), 'الآن', font=F(FKM, 22), fill=(170, 176, 188, 255), anchor='lm', **AR)
+    d.text((26, 34), 'now', font=F(B.LT_TEXT, 24), fill=(170, 176, 188, 255), anchor='lm')
     d.text((x, 82), title, font=F(FK, 32), fill=WHITE + (255,), anchor='rm', **AR)
     d.text((x, 128), body, font=F(FKM, 26), fill=(215, 220, 230, 255), anchor='rm', **AR)
     return im
@@ -154,11 +167,11 @@ def cr_card(t):
     h = 196; im = Image.new('RGBA', (CW, h), (0, 0, 0, 0)); m = rounded_mask(CW, h, 42)
     im.paste((26, 32, 46, 235), (0, 0), m); d = ImageDraw.Draw(im)
     g = 0.6 + 0.4 * math.sin(t * 3.2)
-    d.rounded_rectangle((0, 0, CW - 1, h - 1), radius=42, outline=OR + (int(150 + 100 * g),), width=4)
+    d.rounded_rectangle((0, 0, CW - 1, h - 1), radius=42, outline=(70, 220, 140, int(150 + 100 * g)), width=4)
     im.alpha_composite(CRI.resize((92, 92), Image.LANCZOS), (CW - 92 - 22, (h - 92) // 2))
     x = CW - 92 - 22 - 20
     d.text((x, 40), 'CALL & RENT', font=F(B.LT_BOLD, 26), fill=(230, 232, 238, 255), anchor='rm')
-    d.text((26, 40), 'الآن', font=F(FKM, 22), fill=(170, 176, 188, 255), anchor='lm', **AR)
+    d.text((26, 40), 'now', font=F(B.LT_TEXT, 24), fill=(170, 176, 188, 255), anchor='lm')
     tw = d.textbbox((0, 0), 'عدادك مفتوح', font=F(FK, 40), **AR)[2]
     d.text((x, 96), 'عدادك مفتوح', font=F(FK, 40), fill=OR + (255,), anchor='rm', **AR)
     im.alpha_composite(check_icon(40, (52, 199, 89)), (int(x - tw - 54), 76))
@@ -166,13 +179,46 @@ def cr_card(t):
     return im
 
 # ---------------- screen ----------------
-CLOCK_F = F(B.LT_TEXT, 170); DATE_F = F(FKM, 32)
+CLOCK_F = F(B.LT_TEXT, 176); DATE_F = F(B.LT_TEXT, 34)
+def lock_ui():
+    L = Image.new('RGBA', (SW, SH), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
+    d.rounded_rectangle((SW / 2 - 118, 22, SW / 2 + 118, 86), radius=32, fill=(0, 0, 0, 255))                # dynamic island
+    d.ellipse((SW / 2 + 70, 42, SW / 2 + 94, 66), fill=(14, 16, 26, 255)); d.ellipse((SW / 2 + 77, 49, SW / 2 + 85, 57), fill=(40, 50, 80, 255))
+    # status bar: signal, wi-fi, battery (right); carrier (left)
+    d.text((70, 54), 'TR', font=F(B.LT_TEXT, 28), fill=(235, 238, 245, 255), anchor='lm')
+    x = SW - 66
+    d.rounded_rectangle((x - 46, 42, x, 66), radius=7, outline=(235, 238, 245, 255), width=2); d.rounded_rectangle((x - 42, 46, x - 14, 62), radius=4, fill=(235, 238, 245, 255))
+    d.rounded_rectangle((x + 2, 49, x + 6, 59), radius=2, fill=(235, 238, 245, 200))
+    cx, cy = x - 74, 64
+    for r in (24, 16, 8): d.arc((cx - r, cy - r, cx + r, cy + r), 225, 315, fill=(235, 238, 245, 255), width=4)
+    for i in range(4): d.rounded_rectangle((x - 140 + i * 10, 64 - 6 - i * 5, x - 134 + i * 10, 66), radius=2, fill=(235, 238, 245, 255))
+    # lock icon, date (2027), clock
+    lx, ly = SW / 2, 150
+    d.arc((lx - 13, ly - 30, lx + 13, ly - 4), 180, 360, fill=(235, 238, 245, 255), width=5); d.line([(lx - 13, ly - 17), (lx - 13, ly - 6)], fill=(235, 238, 245, 255), width=5); d.line([(lx + 13, ly - 17), (lx + 13, ly - 6)], fill=(235, 238, 245, 255), width=5)
+    d.rounded_rectangle((lx - 20, ly - 8, lx + 20, ly + 22), radius=6, fill=(235, 238, 245, 255))
+    d.text((SW / 2, 218), 'Friday, December 3, 2027', font=DATE_F, fill=(225, 230, 240, 255), anchor='mm')
+    d.text((SW / 2, 330), '02:14', font=CLOCK_F, fill=(238, 242, 250, 255), anchor='mm')
+    # bottom: flashlight + camera buttons and the home indicator
+    for bx, kind in ((110, 'torch'), (SW - 110, 'cam')):
+        d.ellipse((bx - 50, SH - 170, bx + 50, SH - 70), fill=(255, 255, 255, 40))
+        if kind == 'torch':
+            d.rounded_rectangle((bx - 10, SH - 140, bx + 10, SH - 96), radius=5, outline=(240, 242, 248, 255), width=3); d.line([(bx - 14, SH - 140), (bx + 14, SH - 140)], fill=(240, 242, 248, 255), width=4)
+        else:
+            d.rounded_rectangle((bx - 24, SH - 136, bx + 24, SH - 102), radius=7, outline=(240, 242, 248, 255), width=3); d.ellipse((bx - 9, SH - 128, bx + 9, SH - 110), outline=(240, 242, 248, 255), width=3)
+    d.rounded_rectangle((SW / 2 - 120, SH - 26, SW / 2 + 120, SH - 16), radius=5, fill=(240, 242, 248, 220))
+    return L
+LOCK_UI = lock_ui()
+def glass_glare(t):
+    g = np.zeros((SH, SW), np.float32); yy2, xx2 = np.mgrid[0:SH, 0:SW].astype(np.float32)
+    band = (xx2 + yy2 * 0.55) / (SW + SH * 0.55)
+    g += 0.07 * np.exp(-((band - 0.18) / 0.10) ** 2)                                          # static diagonal reflection
+    p = (t * 0.07) % 1.4 - 0.2
+    g += 0.05 * np.exp(-((band - p) / 0.05) ** 2)                                             # a street light sliding over the glass
+    G = Image.new('RGBA', (SW, SH), (255, 255, 255, 0)); G.putalpha(Image.fromarray((g * 255).astype('uint8'))); return G
 def screen(t):
     s = WALL_IM.copy(); d = ImageDraw.Draw(s)
-    d.text((SW / 2, 150), 'الجمعة، ٤ ديسمبر', font=DATE_F, fill=(220, 225, 235, 255), anchor='mm', **AR)
-    d.text((SW / 2, 270), '02:14', font=CLOCK_F, fill=(235, 240, 250, 255), anchor='mm')
-    d.rounded_rectangle((SW / 2 - 70, 26, SW / 2 + 70, 66), radius=20, fill=(0, 0, 0, 255))              # camera pill
-    y0 = 400
+    s.alpha_composite(LOCK_UI)
+    y0 = 460
     # swipe-away progress for every pre-CR card
     sw = (t - T_SWIPE) / 0.55
     def place(card_im, x_off, y, a, sc=1.0, rot=0.0):
@@ -211,7 +257,7 @@ def screen(t):
     if t >= T_CR:
         u = (t - T_CR) / 0.5; c = cr_card(t)
         glow = Image.new('RGBA', (CW + 120, c.height + 120), (0, 0, 0, 0))
-        ImageDraw.Draw(glow).rounded_rectangle((60, 60, 60 + CW, 60 + c.height), radius=46, fill=OR + (int(120 * (0.6 + 0.4 * math.sin(t * 3.2))),))
+        ImageDraw.Draw(glow).rounded_rectangle((60, 60, 60 + CW, 60 + c.height), radius=46, fill=(60, 220, 130, int(150 * (0.6 + 0.4 * math.sin(t * 3.2)))))
         glow = glow.filter(ImageFilter.GaussianBlur(30))
         yc = y0 + 120 - 90 * (1 - back(u))
         ga = np.asarray(glow).copy(); ga[..., 3] = (ga[..., 3] * ease(u)).astype('uint8')
@@ -222,11 +268,17 @@ def screen(t):
         u = ease((t - T_SWIPE + 0.15) / 0.65); x = lerp(SW - 90, 60, u); yd = 760
         dot = Image.new('RGBA', (160, 160), (0, 0, 0, 0)); ImageDraw.Draw(dot).ellipse((40, 40, 120, 120), fill=(255, 255, 255, 150))
         s.alpha_composite(dot.filter(ImageFilter.GaussianBlur(6)), (int(x - 80), yd - 80))
+    # calm: a soft green light washes over the screen when CALL & RENT arrives
+    if t >= T_CR:
+        u = ease((t - T_CR) / 0.8); wave_ = math.exp(-((t - T_CR - 0.35) / 0.35) ** 2)
+        gl = Image.new('RGBA', (SW, SH), (0, 0, 0, 0)); ImageDraw.Draw(gl).ellipse((-SW * 0.3, SH * 0.1, SW * 1.3, SH * 0.75), fill=(60, 210, 130, int(55 * u + 70 * wave_)))
+        s.alpha_composite(gl.filter(ImageFilter.GaussianBlur(120)))
     # danger tint on the glass
     dz = danger(t)
     if dz > 0.01:
         pulse = 0.5 + 0.5 * math.sin(t * 7.5)
         s.alpha_composite(Image.new('RGBA', (SW, SH), (255, 30, 20, int(26 * dz * pulse))))
+    s.alpha_composite(glass_glare(t))
     s.putalpha(SCREEN_MASK); return s
 
 def glitch(fr, k, t):
@@ -303,7 +355,7 @@ def frame(t):
     sway = math.sin(t * 1.3) * 4
     if abs(z - 1) > 1e-3:
         ph = ph.resize((int(ph.width * z), int(ph.height * z)), Image.LANCZOS)
-    ax, ay = 60 + PW / 2, 60 + BEZ + 400 + 120 + 98      # anchor in phone coords
+    ax, ay = 60 + PW / 2, 60 + BEZ + 460 + 120 + 98      # anchor in phone coords
     fx, fy = PX - 60 + ax, PY - 60 + ay                  # where it sits unzoomed
     fr.alpha_composite(ph, (int(fx - z * ax + dx), int(fy - z * ay + dy + sway + 120 * ease((t - T_PUSH) / 2.8))))   # drift down so the top line stays clear
     for t0, t1, L in TOP:
@@ -344,11 +396,11 @@ def place(bus, x, t, g=0.0):
 def mixdown():
     b = np.zeros((N, 2), np.float32); m = np.zeros((N, 2), np.float32)
     place(b, fade(load('s_cabin.mp3', 20.0, T_END + 0.6), 0.6, 0.5), 0.0, -22)                      # night drive cabin hum
-    pings = [0.2, 0.8, 1.4, 2.0]
+    pops = [0.0, 1.4, 2.8, 4.2]                                                                      # v3: a clear pop on every notification
     for k, ta in enumerate(T_N):
-        place(b, fade(load('s_notif4.mp3', pings[k % 4] - 0.02, 0.35), 0.002, 0.1), ta, -10 + min(4, k))
+        place(b, fade(load('s_popup.mp3', pops[k % 4], 0.7), 0.002, 0.15), ta - 0.04, -5)
         if k >= 1: place(b, fade(load('s_vibrate.mp3', 0.25, 0.6), 0.01, 0.15), ta + 0.02, -12)
-    place(b, fade(load('s_notif4.mp3', 0.18, 0.35), 0.002, 0.1), T_LIVE, -9)
+    place(b, fade(load('s_popup.mp3', 1.4, 0.7), 0.002, 0.15), T_LIVE - 0.04, -5)
     place(b, fade(load('s_kaching.mp3'), 0.002, 0.3), T_N[2] + 0.05, -9)                             # "20 ليرة"
     last = 0
     for i in range(int((T_GLITCH - T_LIVE) * 100)):                                                     # a coin for every km
@@ -388,5 +440,5 @@ if __name__ == '__main__':
     if '--audio-only' not in sys.argv: render('final/_video.mp4')
     audio('final/_audio.wav')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'final/_video.mp4', '-i', 'final/_audio.wav', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k',
-                    '-ar', '48000', '-shortest', '-movflags', '+faststart', 'final/CALLRENT-openkm-notify-v2.mp4'], check=True)
-    print('final/CALLRENT-openkm-notify-v2.mp4')
+                    '-ar', '48000', '-shortest', '-movflags', '+faststart', 'final/CALLRENT-openkm-notify-v3.mp4'], check=True)
+    print('final/CALLRENT-openkm-notify-v3.mp4')
