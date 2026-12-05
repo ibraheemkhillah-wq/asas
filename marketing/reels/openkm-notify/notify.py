@@ -355,6 +355,13 @@ INFO = Image.new('RGBA', (W, 520), (0, 0, 0, 0)); d0 = ImageDraw.Draw(INFO)
 INFO.alpha_composite(LOGO, ((W - LOGO.width) // 2, 0)); yI = LOGO.height + 44
 d0.line([(W / 2 - 160, yI), (W / 2 + 160, yI)], fill=B.ORANGE + (255,), width=4); B.draw_slogan(d0, yI + 52, 38)
 B.draw_contacts(d0, INFO, yI + 148, F(B.CT_FONT, 46), ICONS, 82, 50)
+def styled(L, stroke=3, alpha=170):                    # v6: same look as the titles: thin navy outline + soft drop shadow
+    A = L.split()[3]
+    ol = Image.new('RGBA', L.size, NAVY + (255,)); ol.putalpha(A.filter(ImageFilter.MaxFilter(2 * stroke + 1)))
+    sh = Image.new('RGBA', L.size, (0, 0, 0, 255)); sh.putalpha(A.filter(ImageFilter.MaxFilter(2 * stroke + 13)).filter(ImageFilter.GaussianBlur(12)).point(lambda v: int(v * alpha / 255)))
+    out = Image.new('RGBA', (L.width, L.height + 40), (0, 0, 0, 0))
+    out.alpha_composite(sh, (0, 8)); out.alpha_composite(ol); out.alpha_composite(L); return out
+INFO = styled(INFO)
 NOTE = outline_text('العدّاد المفتوح خدمة إضافية برسوم إضافية · وفق الشروط والأحكام', 30, (225, 230, 238), 3, FKM)
 def endcard(u, t):
     fr = NAVYBG.copy()
@@ -474,5 +481,5 @@ if __name__ == '__main__':
     if '--audio-only' not in sys.argv: render('final/_video.mp4')
     audio('final/_audio.wav')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'final/_video.mp4', '-i', 'final/_audio.wav', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k',
-                    '-ar', '48000', '-shortest', '-movflags', '+faststart', 'final/CALLRENT-openkm-notify-v5.mp4'], check=True)
-    print('final/CALLRENT-openkm-notify-v5.mp4')
+                    '-ar', '48000', '-shortest', '-movflags', '+faststart', 'final/CALLRENT-openkm-notify-v6.mp4'], check=True)
+    print('final/CALLRENT-openkm-notify-v6.mp4')
