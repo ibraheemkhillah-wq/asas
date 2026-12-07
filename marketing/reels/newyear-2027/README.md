@@ -31,3 +31,17 @@ Static camera in front of the CALL RENT office on a sunny winter morning. Glitte
 4. `office-clio-usd27` (start only): very slow push-in toward the white Clio, light snow drifting, the sun glints on the ice 27 and the orange $ glows softly; the car, its emblem and the CALL RENT plate stay unchanged; no people, no blur.
 5. `office-10plus` (start only): very slow push-in, snowflakes drifting, the orange plus sign glows softly; no people, no blur.
 6. Shot 7, `clio-office-winter` (start only): prompt above.
+
+## v4 sequence (user, 2026-12-07) — the 10+ ice shot is dropped
+1. `office-2026` (hook).
+2. Kling: `office-2026` -> `office-2027` (prompt 1 above).
+3. Kling: `office-2027` -> `office-usd27`, the "20" disappears and the $ appears:
+```
+Static camera in front of the CALL RENT office on a sunny winter morning. The two left ice digits 2 and 0 shatter into glittering ice dust that swirls in the sunlight, and from that sparkling swirl a new ice dollar sign forms on the left of the 27 and lights up from inside with a warm orange glow. The ice digits 2 and 7, the office facade, the CALL RENT sign, the flag and the skyline stay exactly the same. Photorealistic, sharp, no blur. Avoid: camera shake, people, extra digits, text changes.
+```
+4. Kling: `office-usd27` -> `office-clio24-grey-sunny` (or the white `office-clio-sunny`), the Clio drives in and smashes through the ice $27:
+```
+Cinematic shot in front of the CALL RENT office on a sunny winter morning. The Renault Clio from the end frame drives in from the right side of the frame at moderate speed and bursts straight through the ice sculpture "$27"; the ice explodes into big glittering chunks and sparkling shards that fly through the sunlight in slow motion, with a puff of powder snow. The car brakes smoothly and stops in front of the office exactly as in the end frame, while the last small ice pieces settle on the snow. The camera slowly pulls back a little to frame the car. The office facade, the CALL RENT sign, the Turkish flag and the skyline stay the same. The car keeps its exact shape and color, one Renault emblem and the same white front plate with the CALL RENT logo. Photorealistic, sharp, no blur. Avoid: damage to the car, people, the car crashing into the building, garbled plate or sign text, a second emblem, camera shake.
+```
+5. The Clio stands in front of the office (very slow push-in, Kling start only), then the offer texts appear in code: «رينو كليو» · «من $27 لليوم» · «لعقود 10 أيام أو أكثر» · «باقي السيارات بأسعار حسب الفئة».
+6. Light end card (dates, logo, contacts, terms).
