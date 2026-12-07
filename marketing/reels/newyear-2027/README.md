@@ -63,3 +63,6 @@ Kling ② prompt (start `office-2027`, end `office-usd27-10days`):
 Static camera in front of the CALL RENT office on a sunny winter morning. The two left ice digits 2 and 0 shatter into glittering ice dust that swirls in the sunlight, and from that sparkling swirl a new ice dollar sign forms on the left of the 27 and lights up from inside with a warm orange glow. Then, just below, smaller frosted ice letters "10+ DAYS" grow up out of the pavement one by one with crackling frost. The ice digits 2 and 7, the office facade, the CALL RENT sign, the flag and the skyline stay exactly the same. Photorealistic, sharp, no blur. Avoid: camera shake, people, extra or misspelled letters, text changes.
 ```
 Kling ③: start `office-usd27-10days`, end `office-clio24-grey-sunny`, same prompt as before but "bursts straight through the ice sculptures "$27" and "10+ DAYS"".
+
+## Update: «PER DAY» instead of «10+ DAYS» (user: «27$ باليوم بدون +10»)
+`src/office-usd27-perday.png` (Canva MAHdEEpM99k) replaces `office-usd27-10days` as the END of Kling ② and the START of Kling ③. In the prompts read "PER DAY" wherever "10+ DAYS" is written. The 10+ days condition is shown only as text later / on the end card.
