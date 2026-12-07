@@ -3,6 +3,7 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'airport'))
 import sb as S
+os.chdir(HERE)                                     # the shared helper chdirs into airport/ on import
 import frames as Fm
 
 if __name__ == '__main__':
