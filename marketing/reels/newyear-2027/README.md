@@ -45,3 +45,13 @@ Cinematic shot in front of the CALL RENT office on a sunny winter morning. The R
 ```
 5. The Clio stands in front of the office (very slow push-in, Kling start only), then the offer texts appear in code: «رينو كليو» · «من $27 لليوم» · «لعقود 10 أيام أو أكثر» · «باقي السيارات بأسعار حسب الفئة».
 6. Light end card (dates, logo, contacts, terms).
+
+## Decisions (2026-12-07)
+- Car: **grey Clio 2024** (`src/office-clio24-grey-sunny.png`, Canva MAHdEGZhVSo). Title at the smash: **«حطّمنا الأسعار!» style A** (clean, two lines: «حطّمنا» orange, «الأسعار!» white, house outline), slams in with a small shake (`smash_text.py` has the look).
+- When the Clio stops: headlights flash in code (like `carseat-night/lamps.py`), synced to a sound. So Kling must keep the lights unchanged.
+- Sound: ice smash (big glass/ice crash + shards tinkling), tyres crunching to a stop on snow (no screech), then the light-flash sound. Quiet mix.
+
+### Kling prompt ④ (start only, `office-clio24-grey-sunny`)
+```
+Bright sunny winter morning in front of the CALL RENT office in Istanbul. The grey Renault Clio from the start frame is parked and completely still on the snowy street, engine idling. A few light snowflakes glitter in the sun, the Turkish flag moves gently, the office facade with the CALL RENT sign and the skyline stay exactly the same. Very slow, smooth dolly push-in toward the front of the car, slightly low angle. Crisp, sharp, no blur, 24fps film look. The car keeps its exact shape, grey color, one Renault emblem, the same white front plate with the CALL RENT logo, and its headlights stay exactly as in the start frame the whole time. Avoid: people, the car moving, headlights turning on or flickering, rain, night, garbled sign or plate text, a second emblem, camera shake, blur.
+```
