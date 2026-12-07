@@ -65,4 +65,4 @@ Static camera in front of the CALL RENT office on a sunny winter morning. The tw
 Kling ③: start `office-usd27-10days`, end `office-clio24-grey-sunny`, same prompt as before but "bursts straight through the ice sculptures "$27" and "10+ DAYS"".
 
 ## Update: «PER DAY» instead of «10+ DAYS» (user: «27$ باليوم بدون +10»)
-`src/office-usd27-perday.png` (Canva MAHdEEpM99k) replaces `office-usd27-10days` as the END of Kling ② and the START of Kling ③. In the prompts read "PER DAY" wherever "10+ DAYS" is written. The 10+ days condition is shown only as text later / on the end card.
+`src/office-usd27-perday-v2.png` (Canva MAHdEL2qV-s, smaller, centred under the 27; v1 `office-usd27-perday.png` was too big) replaces `office-usd27-10days` as the END of Kling ② and the START of Kling ③. In the prompts read "PER DAY" wherever "10+ DAYS" is written. The 10+ days condition is shown only as text later / on the end card.
