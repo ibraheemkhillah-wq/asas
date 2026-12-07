@@ -1,6 +1,6 @@
 """CALL & RENT urgent rain / flood alert — status / story version (1080x1920) of the post flood_alert.py
 (branch claude/upbeat-heisenberg-9scc37, marketing/posts/out/flood-alert.png). Same design and wording, laid out for 9:16.
-usage: python3 flood_alert_story.py [out.png]"""
+usage: python3 flood_alert_story.py [flood|snow]"""
 import sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'brand-kit'))
@@ -26,9 +26,22 @@ def icon_waves(d, cx, cy, s, col):
         y = cy + k * s * 0.19; xs = np.linspace(-r * 0.58, r * 0.58, 40)
         d.line([(cx + x, y + s * 0.045 * np.sin(x / (r * 0.58) * 2 * np.pi)) for x in xs], fill=Wh + (255,), width=max(3, round(s * 0.065)), joint='curve')
 
+def icon_snow(d, cx, cy, s, col):
+    r = s / 2; d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=col + (255,))
+    import math
+    for k in range(3):
+        a = k * math.pi / 3; dx, dy = math.cos(a) * r * 0.6, math.sin(a) * r * 0.6
+        d.line([(cx - dx, cy - dy), (cx + dx, cy + dy)], fill=Wh + (255,), width=max(3, round(s * 0.07)))
+VARIANTS = {
+  'flood': ('flood-scene.jpg', [[('نرجو منكم أخذ الحيطة والحذر جراء', Wh)], [('الأمطار الغزيرة والسيول', ALERT_HI)], [('وإغلاقات بعض الشوارع.', Wh)]],
+            [(icon_no_entry, 'تجنّبوا جميع الطرق المغلقة'), (icon_waves, 'لا تدخلوا مناطق تجمّع المياه مهما كانت')]),
+  'snow': ('snow-scene.jpg', [[('نرجو منكم أخذ الحيطة والحذر جراء', Wh)], [('الثلوج وتجمّد الطرق والانزلاق', ALERT_HI)]],
+           [(icon_no_entry, 'تجنّبوا جميع الطرق المغلقة'), (icon_snow, 'خفّفوا السرعة وزيدوا مسافة الأمان')]),
+}
+MSG, RULES, SCENE = None, None, None
 def main(out):
-    # background: the flood photo fills the top, the rest falls into red-black
-    ph = Image.open(os.path.join(HERE, 'flood-scene.jpg')).convert('RGBA')
+    # background: the photo fills the top, the rest falls into red-black
+    ph = Image.open(os.path.join(HERE, SCENE)).convert('RGBA')
     s = 1180 / ph.width; ph = ph.resize((1180, round(ph.height * s)), Image.LANCZOS)
     cv = Image.new('RGBA', (W, H), BLOOD + (255,))
     cv.alpha_composite(ph.crop((50, 0, 50 + W, ph.height)), (0, 0))
@@ -59,14 +72,14 @@ def main(out):
     d.text((R_ - w_ar(t1, fh1) - 20, 1100), t2, font=fh2, fill=ALERT_HI + (255,), anchor='rs', **AR)
     # message (3 lines, key phrase in red)
     fb = F(B.CT_FONT, 40); y = 1140; lh = 64
-    msg = [[('نرجو منكم أخذ الحيطة والحذر جراء', Wh)], [('الأمطار الغزيرة والسيول', ALERT_HI)], [('وإغلاقات بعض الشوارع.', Wh)]]
+    msg = MSG
     d.rectangle((R_ - 8, y, R_, y + len(msg) * lh + 16), fill=ALERT_HI + (255,))
     for i, ln in enumerate(msg):
         x = R_ - 32
         for t, c in ln: d.text((x, y + 50 + i * lh), t, font=fb, fill=c + (255,), anchor='rs', **AR); x -= w_ar(t, fb) + 12
     # two do-not rules
     y = 1140 + len(msg) * lh + 44; rh, gp = 112, 16
-    rules = [(icon_no_entry, 'تجنّبوا جميع الطرق المغلقة'), (icon_waves, 'لا تدخلوا مناطق تجمّع المياه مهما كانت')]
+    rules = RULES
     lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ld = ImageDraw.Draw(lay)
     for i in range(2): ld.rectangle((M, y + i * (rh + gp), R_, y + i * (rh + gp) + rh), fill=BLOOD + (232,), outline=ALERT + (255,), width=2)
     cv.alpha_composite(lay); d = ImageDraw.Draw(cv)
@@ -86,4 +99,6 @@ def main(out):
 
 if __name__ == '__main__':
     os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
-    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'out', 'flood-alert-story.png'))
+    v = sys.argv[1] if len(sys.argv) > 1 else 'flood'          # flood | snow
+    SCENE, MSG, RULES = VARIANTS[v]
+    main(os.path.join(HERE, 'out', f'{v}-alert-story.png'))
