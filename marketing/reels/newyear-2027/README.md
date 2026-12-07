@@ -55,3 +55,11 @@ Cinematic shot in front of the CALL RENT office on a sunny winter morning. The R
 ```
 Bright sunny winter morning in front of the CALL RENT office in Istanbul. The grey Renault Clio from the start frame is parked and completely still on the snowy street, engine idling. A few light snowflakes glitter in the sun, the Turkish flag moves gently, the office facade with the CALL RENT sign and the skyline stay exactly the same. Very slow, smooth dolly push-in toward the front of the car, slightly low angle. Crisp, sharp, no blur, 24fps film look. The car keeps its exact shape, grey color, one Renault emblem, the same white front plate with the CALL RENT logo, and its headlights stay exactly as in the start frame the whole time. Avoid: people, the car moving, headlights turning on or flickering, rain, night, garbled sign or plate text, a second emblem, camera shake, blur.
 ```
+
+## Update: «10+ DAYS» in ice under the $27 (user)
+New frame `src/office-usd27-10days.png` (Canva MAHdEI9yzLk) replaces `office-usd27` as the END of Kling ② and the START of Kling ③.
+Kling ② prompt (start `office-2027`, end `office-usd27-10days`):
+```
+Static camera in front of the CALL RENT office on a sunny winter morning. The two left ice digits 2 and 0 shatter into glittering ice dust that swirls in the sunlight, and from that sparkling swirl a new ice dollar sign forms on the left of the 27 and lights up from inside with a warm orange glow. Then, just below, smaller frosted ice letters "10+ DAYS" grow up out of the pavement one by one with crackling frost. The ice digits 2 and 7, the office facade, the CALL RENT sign, the flag and the skyline stay exactly the same. Photorealistic, sharp, no blur. Avoid: camera shake, people, extra or misspelled letters, text changes.
+```
+Kling ③: start `office-usd27-10days`, end `office-clio24-grey-sunny`, same prompt as before but "bursts straight through the ice sculptures "$27" and "10+ DAYS"".
