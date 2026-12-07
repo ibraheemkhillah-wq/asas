@@ -9,6 +9,12 @@ Review fixes (2026-12-07):
 - Clip 4 starts from the same smashed frame (continuity). The loved hero shot `office-clio24-grey-sunny` is kept for the end card.
 - Headlights: no change in Kling; the flash is added in the edit.
 
+## Clip 0 — HOOK: 2026 bursts out of the ice (start `0-start-empty.png` = `src/office-empty.png`, Canva MAHdEhmtZJk; end `0-end-2026.png`)
+Added 2026-12-07: clip 1 starts too still; the user wants a strong, eye-catching entrance for 2026.
+```
+Static locked-off camera in front of the CALL RENT office on a sunny winter morning, the cobblestone pavement in front of the office is empty. Suddenly the pavement cracks open with glowing frost lines spreading fast across the ground, and with a burst of powder snow and flying ice shards four giant frosted ice digits "2", "0", "2", "6" shoot up out of the ground one after another from left to right, each landing with a small shockwave of snow, then a bright flash of sunlight sweeps across all four digits from left to right. They end standing still exactly as in the end frame, reading "2026". The office facade, the CALL RENT sign, the Turkish flag, the skyline and the light stay exactly the same. Photorealistic, dynamic, sharp, no blur. Avoid: camera movement, camera shake, people, extra digits, wrong digits, melting, changing or garbled sign text.
+```
+
 ## Clip 1 — 2026 becomes 2027 (start `1-start-2026.png`, end `1-end-2027.png`)
 ```
 Static locked-off camera in front of the CALL RENT office on a sunny winter morning. For the first second everything is still except a few drifting snowflakes. Then only the last ice digit, the 6, cracks with fine glittering frost lines; small ice crystals sparkle and fall away, and it reshapes into a frosted ice 7 in the same place. Finally a soft flash of sunlight glints across the new 7. The other three ice digits 2, 0, 2 stay exactly the same and do not move. The office facade with the CALL RENT sign, the Turkish flag, the skyline, the light and the pavement stay exactly the same. Photorealistic, sharp, no blur. Avoid: camera movement, camera shake, people, melting into water, changing the other digits, changing or garbled sign text, extra text.
