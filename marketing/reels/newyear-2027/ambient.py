@@ -6,7 +6,8 @@ import sys, subprocess, numpy as np
 # measured on the 1080x1920 office frames
 FLAG = (684, 712, 846, 948)          # x0, y0, x1, y1 (bottom stops above the railing and the tree)
 FERRY = (842, 608, 990, 662)         # box around the ferry
-FERRY_SPEED = 3.0                    # px / s toward the left
+FERRY_SPEED = 3.0
+MARGIN = 90                          # room to the left of the box for the drift (~30 s at 3 px/s)                    # px / s toward the left
 SRC_WATER_DX = -170                  # water used to fill behind the ferry is taken this far to the left
 
 def bilinear(img, xs, ys):
@@ -41,14 +42,14 @@ def ferry(fr, t, ref):
     boat = ref[y0:y1, x0:x1].astype(np.float32)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     feather = np.clip(np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / 6.0, 0, 1)[..., None]
-    plate = fr[y0:y1, x0 - 40:x1 + 4].astype(np.float32)
-    bg = plate.copy(); bg[:, 40:40 + w] = water * feather + plate[:, 40:40 + w] * (1 - feather)
+    plate = fr[y0:y1, x0 - MARGIN:x1 + 4].astype(np.float32)
+    bg = plate.copy(); bg[:, MARGIN:MARGIN + w] = water * feather + plate[:, MARGIN:MARGIN + w] * (1 - feather)
     # boat shifted left by off (sub-pixel), pasted with its own soft edge
     sh = bilinear(np.pad(boat, ((0, 0), (0, 2), (0, 0)), mode='edge'), xx + (off % 1), yy)
-    ix = 40 - int(off)
+    ix = MARGIN - min(int(off), MARGIN)
     out = bg.copy(); seg = out[:, ix:ix + w]
     out[:, ix:ix + w] = sh * feather + seg * (1 - feather)
-    fr[y0:y1, x0 - 40:x1 + 4] = np.clip(out, 0, 255).astype(np.uint8)
+    fr[y0:y1, x0 - MARGIN:x1 + 4] = np.clip(out, 0, 255).astype(np.uint8)
 
 def run(src, dst, t0=0.0, fps=24):
     W, H = 1080, 1920
