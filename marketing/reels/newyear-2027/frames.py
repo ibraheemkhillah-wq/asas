@@ -85,7 +85,7 @@ def outline_text(t, size, col=WH, stroke=7, font=B.AR_BLACK, rtl=True):
     """House style: fill + navy outline + soft drop shadow (same as the other reels)."""
     f = F(font, size); kw = dict(font=f, anchor='mm', **(AR if rtl else {}))
     bb = ImageDraw.Draw(Image.new('L', (4, 4))).textbbox((0, 0), t, stroke_width=stroke, **kw)
-    w, h = bb[2] - bb[0] + 90, bb[3] - bb[1] + 90
+    w, h = bb[2] - bb[0] + 180, bb[3] - bb[1] + 180
     L = Image.new('RGBA', (w, h), (0, 0, 0, 0)); sh = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     ImageDraw.Draw(sh).text((w / 2, h / 2 + 8), t, fill=(10, 30, 50, 120), stroke_width=stroke + 6, stroke_fill=(10, 30, 50, 120), **kw)
     ImageDraw.Draw(L).text((w / 2, h / 2), t, fill=col + (255,), stroke_width=stroke, stroke_fill=NAVY + (255,), **kw)
@@ -157,11 +157,11 @@ def chip(t, size=54, bg=OR, fg=WH, pad=(44, 20), font=B.AR_BLACK, rtl=True):
     f = F(font, size); kw = dict(font=f, anchor='mm', **(AR if rtl else {}))
     bb = ImageDraw.Draw(Image.new('L', (4, 4))).textbbox((0, 0), t, **kw)
     w, h = bb[2] - bb[0] + 2 * pad[0], bb[3] - bb[1] + 2 * pad[1] + 10
-    c = Image.new('RGBA', (w + 60, h + 60), (0, 0, 0, 0))
-    s = Image.new('RGBA', c.size, (0, 0, 0, 0)); ImageDraw.Draw(s).rounded_rectangle((30, 40, 30 + w, 40 + h), radius=h // 2, fill=(40, 80, 120, 80))
+    m = 70; c = Image.new('RGBA', (w + 2 * m, h + 2 * m), (0, 0, 0, 0))
+    s = Image.new('RGBA', c.size, (0, 0, 0, 0)); ImageDraw.Draw(s).rounded_rectangle((m, m + 10, m + w, m + 10 + h), radius=h // 2, fill=(40, 80, 120, 80))
     c.alpha_composite(s.filter(ImageFilter.GaussianBlur(12)))
-    d = ImageDraw.Draw(c); d.rounded_rectangle((30, 30, 30 + w, 30 + h), radius=h // 2, fill=bg + (255,))
-    d.text((30 + w / 2, 30 + h / 2 + 4), t, fill=fg + (255,), **kw); return c
+    d = ImageDraw.Draw(c); d.rounded_rectangle((m, m, m + w, m + h), radius=h // 2, fill=bg + (255,))
+    d.text((m + w / 2, m + h / 2 + 4), t, fill=fg + (255,), **kw); return c
 
 def clio(width=900):
     im = Image.open(CLIO).convert('RGBA'); im = im.crop(im.getbbox())
