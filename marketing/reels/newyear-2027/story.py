@@ -26,6 +26,7 @@ ph.putalpha(Image.fromarray(m)); S.alpha_composite(ph, (0, TOP))
 
 Fm.put(S, Fm.outline_text('لعقود 10 أيام أو أكثر', 44, Fm.WH, 5, ol=Fm.OR), 290, 1165 + TOP + 4)   # under PER DAY, like the post
 BASE = S
+if os.environ.get('STORY_BASE'): S.convert('RGB').save(os.environ['STORY_BASE'])
 
 # ---------- three bottom designs for the dates, terms and contacts ----------
 from PIL import ImageDraw
@@ -95,6 +96,23 @@ def design_C(S):
     Fm.put(S, contacts_plain(42, NAVY, NAVY), W / 2, top + 235)
     Fm.put(S, text_plain('الأسعار وفق الشروط والأحكام', 30, (90, 110, 135), MED), W / 2, top + 345)
     return S
+
+def design_ice(S):
+    """Design B on an ice slab: the bottom of src/story-ice-slab.png (Canva MAHdLNwqBdY, a blank frosted ice block on
+    the snow) blended in under the photo, then date pill, logo, contacts and terms written on the slab's face."""
+    G = Image.open('src/story-ice-slab.png').convert('RGBA').resize((W, H))
+    y0, fe = 1330, 90                                                          # blend the new ground in over 1330..1420
+    a = np.zeros((H, W), np.uint8); a[y0 + fe:] = 255; a[y0:y0 + fe] = (255 * np.linspace(0, 1, fe) ** 1.2)[:, None].astype(np.uint8)
+    G.putalpha(Image.fromarray(a)); S.alpha_composite(G)
+    Fm.put(S, Fm.chip('من 1 يناير حتى 1 فبراير 2027', 36, NAVY, WH), 538, 1515)        # top: offer dates
+    Fm.put(S, post.styled(B.load_logo(300), 4), 785, 1630)                                # right: logo
+    ImageDraw.Draw(S).line((562, 1585, 562, 1680), fill=(29, 69, 99, 150), width=3)       # thin navy divider
+    Fm.put(S, post.contacts(32), 335, 1632)                                               # left: contacts
+    Fm.put(S, Fm.outline_text('الأسعار وفق الشروط والأحكام', 26, WH, 4, MED), 538, 1735)
+    return S
+
+if os.environ.get('ICE_ONLY'):
+    design_ice(BASE.copy()).convert('RGB').save('final/story-2027-ice.png'); print('final/story-2027-ice.png'); raise SystemExit
 
 outs = []
 for k, fn in (('A', design_A), ('B', design_B), ('C', design_C)):
