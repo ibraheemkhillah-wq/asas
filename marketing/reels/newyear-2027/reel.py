@@ -20,11 +20,13 @@ USD = '⁦$27⁩'
 
 # ---------------- timeline ----------------
 CLIPF = ['clips/0-hook-2026.mp4', 'clips/1-2026-to-2027.mp4', 'clips/2-20-to-usd27.mp4', 'clips/3-clio-smash.mp4', 'clips/4-clio-parked.mp4']
-SEGS = [(0, [(0.55, 2.95, 1.0)]),
-        (1, [(0.50, 3.30, 1.4)]),
-        (2, [(0.30, 5.00, 1.4)]),
-        (3, [(0.00, 0.40, 1.0), (0.40, 1.60, 0.6), (1.60, 3.20, 3.2), (3.20, 4.40, 1.0)]),   # in, slow-mo smash, quick crumble (hides the leftover Y), stopped
-        (4, [(0.20, 4.20, 1.0)])]
+SEGS = [(0, [(0.55, 2.80, 1.0)]),                    # v2: still tails/heads trimmed so nothing ever stops between shots
+        (1, [(0.80, 2.80, 1.25)]),
+        (2, [(0.35, 4.55, 1.3)]),
+        (3, [(0.05, 0.40, 1.0), (0.40, 1.60, 0.6), (1.60, 3.20, 3.2), (3.20, 4.15, 1.0)]),   # in, slow-mo smash, quick crumble (hides the leftover Y), stopped
+        (4, [(0.00, 4.20, 1.0)])]
+XF = 0.32                                             # v2: soft dissolve on every cut (matching frames, static camera -> reads as one shot)
+EXF = 0.45                                            # dissolve into the end card
 STARTS = []; t = 0.0
 for _, pcs in SEGS:
     STARTS.append(t); t += sum((b - a) / s for a, b, s in pcs)
@@ -84,18 +86,13 @@ def lamp_on(t):
 
 # ---------------- camera moves ----------------
 def camera(t):
-    """zoom, centre-x, centre-y, shake-x, shake-y"""
-    z, cx, cy = 1.0, W / 2, 1250.0
-    if t < STARTS[1]:
-        z = 1.10 - 0.10 * ease(t / 0.55)                                   # punch-out reveal on the first frame
-        for L in LANDS: z += 0.045 * math.exp(-max(t - L, -9) / 0.16) * (t >= L)
-    elif t < STARTS[2]:
-        z = 1.0 + 0.05 * ease((t - STARTS[1]) / 2.0)
-    elif t < STARTS[3]:
-        z = 1.02 + 0.04 * ease((t - STARTS[2]) / 3.3) + 0.05 * math.exp(-(t - GLOW) / 0.22) * (t >= GLOW)
-    elif t < STARTS[4]:
-        cy = 1200.0
-        z = 1.0 + 0.09 * math.exp(-(t - IMPACT) / 0.35) * (t >= IMPACT) + 0.03 * ease((t - IMPACT) / 3.5) * (t >= IMPACT)
+    """zoom, centre-x, centre-y, shake-x, shake-y — v2: ONE continuous move over all the locked-off shots"""
+    z, cx, cy = 1.0, W / 2, 1230.0
+    if t < STARTS[4]:
+        base = 0.07 * ease(t / IMPACT) if t < IMPACT else 0.07 * (1 - ease((t - IMPACT) / (STARTS[4] - IMPACT)))
+        z = 1.0 + base + 0.10 * (1 - ease(t / 0.55))                       # punch-out reveal, slow push-in, ease back for clip 4
+        for T0, A, D in [(L, 0.045, 0.16) for L in LANDS] + [(GLOW, 0.05, 0.22), (IMPACT, 0.09, 0.35)]:
+            if t >= T0: z += A * math.exp(-(t - T0) / D)
     sx = sy = 0.0
     for T0, A, D in [(L, 9, 0.18) for L in LANDS] + [(IMPACT, 26, 0.45), (GLOW, 6, 0.15)]:
         if t >= T0:
@@ -119,21 +116,8 @@ def fit(t, size, col=WH, maxw=960, **k):
         L = Fm.outline_text(t, size, col, **k)
         if L.width - 180 <= maxw or size <= 36: return L
         size -= 2
-TX = {
-    'hook1': fit('في رقمٍ مخبّأ', 108), 'hook2': fit('داخل السنة الجديدة… هل تراه؟', 64, OR),
-    'hello': fit('أهلاً 2027', 120),
-    'forget': fit('انسَ الـ«20»…', 100), 'price': fit('هذا هو سعر 2027', 92),
-    'smash': smash_text.two_tone(150),
-    'clio': fit('رينو كليو', 112), 'perday': Fm.chip(f'{USD} في اليوم', 74),
-    'days': Fm.chip('لعقود 10 أيام أو أكثر', 56, NAVY, WH),
-}
-# (key, in, out, centre-y)
-CARDS = [('hook1', 0.12, STARTS[1] + 0.35, 300), ('hook2', 0.55, STARTS[1] + 0.35, 430),
-         ('hello', SEVEN - 0.05, STARTS[2] + 0.25, 330),
-         ('forget', SHATTER + 0.05, GLOW - 0.1, 330), ('price', GLOW + 0.1, STARTS[3] + 0.4, 320),
-         ('smash', IMPACT, IMPACT + 2.5, 360),
-         ('clio', STARTS[4] + 0.15, END0 + 0.05, 240), ('perday', STARTS[4] + 0.55, END0 + 0.05, 385),
-         ('days', STARTS[4] + 1.15, END0 + 0.05, 1795)]
+TX = {'smash': smash_text.two_tone(150)}                # v2: the user wants no other on-screen text
+CARDS = [('smash', IMPACT, IMPACT + 2.5, 360)]          # (key, in, out, centre-y)
 def overlay(fr, t):
     for key, a, b, y in CARDS:
         if not (a <= t < b): continue
@@ -152,43 +136,71 @@ def end_bg():
     bg = Image.fromarray(f).convert('RGBA').filter(ImageFilter.GaussianBlur(16))
     bg.alpha_composite(Image.new('RGBA', (W, H), (246, 250, 255, 185))); return bg
 EBG = None
-E = {'title': fit('عرض 2027 الحصري', 96), 'clio': fit('رينو كليو', 70),
-     'price': Fm.chip(f'{USD} في اليوم', 96), 'days': fit('لعقود 10 أيام أو أكثر', 78, OR),
-     'others': fit('باقي السيارات بأسعار حسب الفئة', 46), 'date': Fm.chip('من 1 يناير حتى 1 فبراير 2027', 46, NAVY, WH)}
-LOGO = Fm.logo_navy(560)
-NOTE = Fm.outline_text('الأسعار حسب التوفّر · وفق الشروط والأحكام', 30, (225, 230, 238), 3, 'NotoKufiArabic-Medium.ttf')
-CONT = Image.new('RGBA', (W, 220), (0, 0, 0, 0)); Fm.contacts_navy(CONT, 50)
+def styled(L, stroke=4, alpha=170):                     # same look as the titles: navy outline + soft drop shadow
+    A = L.split()[3]; pad = 40
+    big = Image.new('RGBA', (L.width + 2 * pad, L.height + 2 * pad), (0, 0, 0, 0)); big.alpha_composite(L, (pad, pad)); A = big.split()[3]
+    ol = Image.new('RGBA', big.size, NAVY + (255,)); ol.putalpha(A.filter(ImageFilter.MaxFilter(2 * stroke + 1)))
+    sh = Image.new('RGBA', big.size, (10, 30, 50, 255)); sh.putalpha(A.filter(ImageFilter.MaxFilter(2 * stroke + 9)).filter(ImageFilter.GaussianBlur(12)).point(lambda v: int(v * alpha / 255)))
+    out = Image.new('RGBA', big.size, (0, 0, 0, 0)); out.alpha_composite(sh, (0, 8)); out.alpha_composite(ol); out.alpha_composite(big); return out
+def chip_fit(t, size, bg, fg=WH, maxw=960):
+    while True:
+        c = Fm.chip(t, size, bg, fg)
+        if c.width - 140 <= maxw or size <= 36: return c
+        size -= 2
+def contacts_white():
+    lay = Image.new('RGBA', (W, 230), (0, 0, 0, 0))
+    B.draw_contacts(ImageDraw.Draw(lay), lay, 50, B.F(B.CT_FONT, 58), B.load_icons(60), 96, 60)
+    return styled(lay.crop(lay.getbbox()), 3)
+E = {'title': fit('عرض 2027 الحصري', 104),
+     'price': chip_fit(f'أسعارنا تبدأ من {USD} باليوم', 66, OR),
+     'days': fit('لعقود 10 أيام أو أكثر', 84),
+     'logo': styled(B.load_logo(600), 4),
+     'cont': contacts_white(),
+     'date': chip_fit('من 1 يناير حتى 1 فبراير 2027', 48, NAVY),
+     'note': Fm.outline_text('الأسعار حسب التوفّر · وفق الشروط والأحكام', 30, WH, 4, 'NotoKufiArabic-Medium.ttf')}
 def endcard(u):
     z = 1.0 + 0.03 * ease(u / 4.2); w, h = int(W / z), int(H / z)
     fr = EBG.crop(((W - w) // 2, (H - h) // 2, (W - w) // 2 + w, (H - h) // 2 + h)).resize((W, H), Image.LANCZOS)
-    def pop(L, y, d):
+    def pop(L, y, d, s0=0.84):
         v = u - d
-        if v > 0: Fm.put(fr, L, W / 2, y + 26 * (1 - ease(v / 0.25)), ease(v / 0.16), 0.84 + 0.16 * back(v / 0.32))
-    pop(E['title'], 250, 0.05); pop(E['clio'], 395, 0.30); pop(E['price'], 560, 0.45); pop(E['days'], 735, 0.75)
-    pop(E['others'], 860, 1.0); pop(E['date'], 1000, 1.2)
-    a = ease((u - 1.45) / 0.35)
-    if a > 0:
-        fr.alpha_composite(Image.blend(Image.new('RGBA', LOGO.size, (0, 0, 0, 0)), LOGO, a), ((W - LOGO.width) // 2, 1140 + int(20 * (1 - a))))
-        c = CONT.copy(); c.putalpha(Image.fromarray((np.asarray(c.split()[3]) * a).astype('uint8'))); fr.alpha_composite(c, (0, 1140 + LOGO.height + 50))
-    Fm.put(fr, NOTE, W / 2, 1790, ease((u - 1.7) / 0.35))
+        if v > 0: Fm.put(fr, L, W / 2, y + 26 * (1 - ease(v / 0.25)), ease(v / 0.16), s0 + (1 - s0) * back(v / 0.32))
+    pop(E['title'], 380, 0.05); pop(E['price'], 570, 0.35); pop(E['days'], 740, 0.65)
+    ly = 990; pop(E['logo'], ly, 1.05, 0.92)
+    cy = ly + E['logo'].height / 2 + 40 + E['cont'].height / 2; pop(E['cont'], cy, 1.25, 0.95)
+    pop(E['date'], cy + E['cont'].height / 2 + 95, 1.45)
+    pop(E['note'], 1800, 1.7, 1.0)
     return np.asarray(fr.convert('RGB'), np.float32)
 
 # ---------------- render ----------------
-def frame(t, readers):
-    if t >= END0: return endcard(t - END0)
-    k = max(i for i in range(5) if STARTS[i] <= t)
-    if k not in readers:
-        for r in list(readers.values()): r.p.kill()
-        readers.clear(); readers[k] = Reader(CLIPF[k])
-    r = readers[k]; s, _ = src_t(k, t - STARTS[k])
+def clip_frame(k, t, readers, u=None):
+    """processed frame of segment k at edit time t (u = edit offset inside k; may run past its end for the dissolve tail)"""
+    if k not in readers: readers[k] = Reader(CLIPF[k])
+    r = readers[k]; u = t - STARTS[k] if u is None else u
+    a, b, sp = SEGS[k][1][-1]
+    span = sum((bb - aa) / ss for aa, bb, ss in SEGS[k][1])
+    s = src_t(k, u)[0] if u < span else b + (u - span) * sp
     f = r.get(int(round(s * FPS)))
     if k <= 3:
         ambient.ferry(f, t, r.first); ambient.flag(f, t)
     f = f.astype(np.float32)
     if k == 3: f = headlights(f, lamp_on(t))
+    return f
+
+def frame(t, readers):
+    if t >= END0 + EXF: return endcard(t - END0)
+    k = min(max(i for i in range(5) if STARTS[i] <= t), 4)
+    for old in [q for q in readers if q < k - 1]: readers.pop(old).p.kill()
+    if t >= END0:                                                   # clip 4 tail dissolving into the end card
+        f = clip_frame(4, t, readers); e = endcard(t - END0); a = ease((t - END0) / EXF)
+        f = apply_cam(sharpen(f), *camera(t)) * (1 - a) + e * a
+        return f
+    f = clip_frame(k, t, readers)
+    if k > 0 and t - STARTS[k] < XF:                                # soft dissolve from the previous shot's continuing tail
+        a = ease((t - STARTS[k]) / XF); p = clip_frame(k - 1, t, readers, t - STARTS[k - 1])
+        f = p * (1 - a) + f * a
     f = sharpen(f)
     f = apply_cam(f, *camera(t))
-    if k == 3 and IMPACT <= t < IMPACT + 2 / FPS: f = f * 0.45 + 255 * 0.55           # 2-frame white hit on impact
+    if IMPACT <= t < IMPACT + 2 / FPS: f = f * 0.45 + 255 * 0.55     # 2-frame white hit on impact
     im = Image.fromarray(np.clip(f, 0, 255).astype('uint8')).convert('RGBA'); overlay(im, t)
     return np.asarray(im.convert('RGB'), np.float32)
 
@@ -242,8 +254,6 @@ def sfx():
     place(b, fade(load('s_smash.mp3', 3.1, 1.8), 0.02, 0.8), IMPACT + 0.55, -14)                # debris settling (slow-mo tail)
     place(b, fade(load('s_snow_brake.mp3', 19.55, 1.3), 0.05, 0.5), IMPACT + 0.9, -9)           # tyres crunch to a stop on snow
     place(b, fade(load('s_lock_beep.mp3', 2.82, 0.95), 0.003, 0.08), FLASH[0] - 0.1, -6)        # chirp-chirp with the two flashes
-    for k, tt in enumerate([STARTS[4] + 0.15, STARTS[4] + 0.55, STARTS[4] + 1.15]):
-        place(b, fade(load('s_whoosh.mp3', 0.55, 0.6), 0.01, 0.2), tt - 0.12, -17)              # soft swish on each offer line
     place(b, fade(load('s_shimmer.mp3', 10.05, 2.2), 0.002, 0.9), END0 + 0.4, -11)              # end card sparkle
     place(b, fade(load('s_impacts.mp3', 6.02, 2.0), 0.002, 1.0), END0 + 0.42, -14)
     return b
@@ -283,7 +293,7 @@ def mix(key, S):
 
 if __name__ == '__main__':
     os.makedirs('final', exist_ok=True); vid = 'final/_video.mp4'
-    print(f'DUR {DUR:.2f}s starts {[round(s, 2) for s in STARTS]} end {END0:.2f} lands {[round(x, 2) for x in LANDS]} impact {IMPACT:.2f} flash {[round(x, 2) for x in FLASH]}')
+    print(f'XF {XF} DUR {DUR:.2f}s starts {[round(s, 2) for s in STARTS]} end {END0:.2f} lands {[round(x, 2) for x in LANDS]} impact {IMPACT:.2f} flash {[round(x, 2) for x in FLASH]}')
     if '--stills' in sys.argv:
         EBG = end_bg(); os.makedirs('test/stills', exist_ok=True)
         for tt in [float(x) for x in sys.argv[sys.argv.index('--stills') + 1].split(',')]:
@@ -293,7 +303,7 @@ if __name__ == '__main__':
     S = sfx()
     for k in [a for a in sys.argv[1:] if a in MUSIC] or MUSIC:
         a = f'final/_audio_{k}.wav'; wav(a, mix(k, S))
-        out = f'final/CALLRENT-newyear-2027-{k}.mp4'
+        out = f'final/CALLRENT-newyear-2027-{k}-v2.mp4'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', vid, '-i', a, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000',
                         '-shortest', '-movflags', '+faststart', out], check=True)
         print(out)
