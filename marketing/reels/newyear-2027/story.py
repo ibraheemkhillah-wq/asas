@@ -103,29 +103,36 @@ def design_ice(S, slab=True):
     if slab: S = add_slab(S)
     return slab_texts(S)
 
+# the ice piece: (image, blend start y, blend length, centre x of its face, y of logo|contacts row, y of the bottom line)
+SLAB = dict(rock=('src/story-ice-rock.png', 1322, 48, 548, 1562, 1682),     # soft free-form ice rock (Canva MAHdLH45sVQ)
+            block=('src/story-ice-slab.png', 1330, 90, 538, 1580, 1718))    # first version: rectangular block (MAHdLNwqBdY)
+KIND = os.environ.get('SLAB', 'rock')
+
 def add_slab(S):
-    G = Image.open('src/story-ice-slab.png').convert('RGBA').resize((W, H))
-    y0, fe = 1330, 90                                                          # blend the new ground in over 1330..1420
+    src, y0, fe = SLAB[KIND][:3]
+    G = Image.open(src).convert('RGBA').resize((W, H))
     a = np.zeros((H, W), np.uint8); a[y0 + fe:] = 255; a[y0:y0 + fe] = (255 * np.linspace(0, 1, fe) ** 1.2)[:, None].astype(np.uint8)
     G.putalpha(Image.fromarray(a)); S.alpha_composite(G); return S
 
 def slab_texts(S):
-    CX, G = 538, 34                                                                       # slab centre; gap each side of it
+    CX, RY, LY = SLAB[KIND][3:]; G = 34                                                  # face centre, rows; gap each side of CX
     def put_side(L, cy, side):
         """Place L so its visible ink starts G px right of CX (side=+1) or ends G px left of CX (side=-1)."""
         bb = L.getbbox(); top = int(cy - (bb[1] + bb[3]) / 2)
         x = CX + G - bb[0] if side > 0 else CX - G - bb[2]
         S.alpha_composite(L, (int(x), top))
-    put_side(post.styled(B.load_logo(320), 4), 1580, +1)                                  # right: logo
-    put_side(post.contacts(34), 1582, -1)                                                 # left: contacts
-    ImageDraw.Draw(S).line((CX, 1525, CX, 1635), fill=(29, 69, 99, 150), width=3)         # divider exactly on the centre
+    put_side(post.styled(B.load_logo(320), 4), RY, +1)                                  # right: logo
+    put_side(post.contacts(34), RY + 2, -1)                                                 # left: contacts
+    ImageDraw.Draw(S).line((CX, RY - 55, CX, RY + 55), fill=(29, 69, 99, 150), width=3)         # divider exactly on the centre
     L = Fm.outline_text('من 1 يناير حتى 1 فبراير 2027   •   الأسعار وفق الشروط والأحكام', 26, WH, 4, MED)
-    bb = L.getbbox(); S.alpha_composite(L, (int(CX - (bb[0] + bb[2]) / 2), int(1718 - (bb[1] + bb[3]) / 2)))   # one line, ink centred on CX
+    bb = L.getbbox(); S.alpha_composite(L, (int(CX - (bb[0] + bb[2]) / 2), int(LY - (bb[1] + bb[3]) / 2)))   # one line, ink centred on CX
     return S
 
 if os.environ.get('ICE_ONLY'):
-    design_ice(BASE.copy()).convert('RGB').save('final/story-2027-ice.png'); print('final/story-2027-ice.png')
-    design_ice(BASE.copy(), slab=False).convert('RGB').save('final/story-2027-noslab.png'); print('final/story-2027-noslab.png'); raise SystemExit
+    out = 'final/story-2027-ice.png' if KIND == 'block' else 'final/story-2027-icerock.png'
+    design_ice(BASE.copy()).convert('RGB').save(out); print(out)
+    if KIND == 'block': design_ice(BASE.copy(), slab=False).convert('RGB').save('final/story-2027-noslab.png')
+    raise SystemExit
 
 outs = []
 for k, fn in (('A', design_A), ('B', design_B), ('C', design_C)):
