@@ -20,14 +20,23 @@ def contacts(size=50):
     B.draw_contacts(ImageDraw.Draw(lay), lay, 40, B.F(B.CT_FONT, size), B.load_icons(size + 2), int(size * 1.75), size + 2)
     return styled(lay.crop(lay.getbbox()), 3)
 
-bg = Image.open('src/post-usd27-left-clio-right.png').convert('RGBA')
-bg = bg.filter(ImageFilter.UnsharpMask(radius=2, percent=40, threshold=2))
-
 import ice_pop
-bg = ice_pop.pop(bg, 'src/post-ice-mask.png', 0, 690, [(70, 712, 34), (262, 735, 26), (512, 738, 30), (150, 1012, 22), (468, 1022, 20), (215, 905, 18)])
-Fm.put(bg, Fm.outline_text('لعقود 10 أيام أو أكثر', 40, WH, 5, ol=Fm.OR), 290, 1165)                # small, under PER DAY
-NOTE = lambda t: Fm.outline_text(t, 30, WH, 4, 'NotoKufiArabic-Medium.ttf')                # one small style for date + terms
-Fm.put(bg, NOTE('من 1 يناير حتى 1 فبراير 2027'), 250, 1262)                              # bottom left: offer dates
-Fm.put(bg, NOTE('الأسعار وفق الشروط والأحكام'), 250, 1308)                                #   and the terms under them
-C = contacts(32); Fm.put(bg, C, 815, 1283)                                                 # bottom right: contacts
-bg.convert('RGB').save('final/post-2027.png'); print('final/post-2027.png', C.size)
+GLINTS = [(70, 712, 34), (262, 735, 26), (512, 738, 30), (150, 1012, 22), (468, 1022, 20), (215, 905, 18)]
+
+def photo():
+    """The 1080x1350 photo with the ice $27 PER DAY popped, no texts."""
+    bg = Image.open('src/post-usd27-left-clio-right.png').convert('RGBA')
+    bg = bg.filter(ImageFilter.UnsharpMask(radius=2, percent=40, threshold=2))
+    return ice_pop.pop(bg, 'src/post-ice-mask.png', 0, 690, GLINTS)
+
+def texts(bg, dy=0):
+    """The post texts; dy shifts them down (the story puts the photo at y 285)."""
+    Fm.put(bg, Fm.outline_text('لعقود 10 أيام أو أكثر', 40, WH, 5, ol=Fm.OR), 290, 1165 + dy)        # small, under PER DAY
+    NOTE = lambda t: Fm.outline_text(t, 30, WH, 4, 'NotoKufiArabic-Medium.ttf')                     # one small style for date + terms
+    Fm.put(bg, NOTE('من 1 يناير حتى 1 فبراير 2027'), 250, 1262 + dy)                               # bottom left: offer dates
+    Fm.put(bg, NOTE('الأسعار وفق الشروط والأحكام'), 250, 1308 + dy)                                 #   and the terms under them
+    Fm.put(bg, contacts(32), 815, 1283 + dy)                                                       # bottom right: contacts
+    return bg
+
+if __name__ == '__main__':
+    texts(photo()).convert('RGB').save('final/post-2027.png'); print('final/post-2027.png')
