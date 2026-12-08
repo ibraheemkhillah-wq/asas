@@ -157,7 +157,7 @@ E = {'title': fit('عرض 2027 الحصري', 104),
      'logo': styled(B.load_logo(600), 4),
      'cont': contacts_white(),
      'date': chip_fit('من 1 يناير حتى 1 فبراير 2027', 48, NAVY),
-     'note': Fm.outline_text('الأسعار حسب التوفّر · وفق الشروط والأحكام', 30, WH, 4, 'NotoKufiArabic-Medium.ttf')}
+     'note': Fm.outline_text('الأسعار وفق الشروط والأحكام', 30, WH, 4, 'NotoKufiArabic-Medium.ttf')}
 def badge(r=270):                                         # v3: round orange price stamp (option 2), everything inside the circle
     pad = 70; S = 2 * (r + pad); L = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     sh = Image.new('RGBA', (S, S), (0, 0, 0, 0)); ImageDraw.Draw(sh).ellipse((pad, pad + 16, S - pad, S - pad + 16), fill=(20, 40, 70, 110))
@@ -186,8 +186,8 @@ def endcard(u):
     pop(E['title'], 250, 0.05)
     v = u - STAMP                                        # stamp: falls from big and tilted, slams flat, a tiny squash, stays slightly tilted
     if v > 0:
-        if v < 0.16: sc = 2.3 - 1.36 * (v / 0.16) ** 2; rot = -14 + 9 * (v / 0.16); al = min(1, v / 0.06)
-        else: q = v - 0.16; sc = 0.94 + 0.06 * (1 - math.exp(-q / 0.05)) + 0.02 * math.exp(-q / 0.08) * math.sin(q * 60); rot = -5; al = 1
+        if v < 0.16: sc = 2.3 - 1.36 * (v / 0.16) ** 2; rot = -10 * (1 - v / 0.16); al = min(1, v / 0.06)
+        else: q = v - 0.16; sc = 0.94 + 0.06 * (1 - math.exp(-q / 0.05)) + 0.02 * math.exp(-q / 0.08) * math.sin(q * 60); rot = 0; al = 1                                   # lands perfectly straight
         Fm.put(fr, E['badge'], W / 2, 640, al, sc, rot)
         if v >= 0.16:                                    # a ring of snow dust puffs out where it lands
             q = v - 0.16; a = max(0.0, 1 - q / 0.45)
