@@ -104,10 +104,17 @@ def design_ice(S):
     y0, fe = 1330, 90                                                          # blend the new ground in over 1330..1420
     a = np.zeros((H, W), np.uint8); a[y0 + fe:] = 255; a[y0:y0 + fe] = (255 * np.linspace(0, 1, fe) ** 1.2)[:, None].astype(np.uint8)
     G.putalpha(Image.fromarray(a)); S.alpha_composite(G)
-    Fm.put(S, post.styled(B.load_logo(320), 4), 785, 1580)                                # right: logo
-    ImageDraw.Draw(S).line((562, 1525, 562, 1635), fill=(29, 69, 99, 150), width=3)       # thin navy divider
-    Fm.put(S, post.contacts(34), 335, 1582)                                               # left: contacts
-    Fm.put(S, Fm.outline_text('من 1 يناير حتى 1 فبراير 2027   •   الأسعار وفق الشروط والأحكام', 26, WH, 4, MED), 538, 1718)  # bottom line
+    CX, G = 538, 34                                                                       # slab centre; gap each side of it
+    def put_side(L, cy, side):
+        """Place L so its visible ink starts G px right of CX (side=+1) or ends G px left of CX (side=-1)."""
+        bb = L.getbbox(); top = int(cy - (bb[1] + bb[3]) / 2)
+        x = CX + G - bb[0] if side > 0 else CX - G - bb[2]
+        S.alpha_composite(L, (int(x), top))
+    put_side(post.styled(B.load_logo(320), 4), 1580, +1)                                  # right: logo
+    put_side(post.contacts(34), 1582, -1)                                                 # left: contacts
+    ImageDraw.Draw(S).line((CX, 1525, CX, 1635), fill=(29, 69, 99, 150), width=3)         # divider exactly on the centre
+    L = Fm.outline_text('من 1 يناير حتى 1 فبراير 2027   •   الأسعار وفق الشروط والأحكام', 26, WH, 4, MED)
+    bb = L.getbbox(); S.alpha_composite(L, (int(CX - (bb[0] + bb[2]) / 2), int(1718 - (bb[1] + bb[3]) / 2)))   # one line, ink centred on CX
     return S
 
 if os.environ.get('ICE_ONLY'):
