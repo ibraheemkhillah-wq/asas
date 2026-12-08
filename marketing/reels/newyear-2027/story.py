@@ -97,13 +97,19 @@ def design_C(S):
     Fm.put(S, text_plain('الأسعار وفق الشروط والأحكام', 30, (90, 110, 135), MED), W / 2, top + 345)
     return S
 
-def design_ice(S):
+def design_ice(S, slab=True):
     """Design B on an ice slab: the bottom of src/story-ice-slab.png (Canva MAHdLNwqBdY, a blank frosted ice block on
     the snow) blended in under the photo, then date pill, logo, contacts and terms written on the slab's face."""
+    if slab: S = add_slab(S)
+    return slab_texts(S)
+
+def add_slab(S):
     G = Image.open('src/story-ice-slab.png').convert('RGBA').resize((W, H))
     y0, fe = 1330, 90                                                          # blend the new ground in over 1330..1420
     a = np.zeros((H, W), np.uint8); a[y0 + fe:] = 255; a[y0:y0 + fe] = (255 * np.linspace(0, 1, fe) ** 1.2)[:, None].astype(np.uint8)
-    G.putalpha(Image.fromarray(a)); S.alpha_composite(G)
+    G.putalpha(Image.fromarray(a)); S.alpha_composite(G); return S
+
+def slab_texts(S):
     CX, G = 538, 34                                                                       # slab centre; gap each side of it
     def put_side(L, cy, side):
         """Place L so its visible ink starts G px right of CX (side=+1) or ends G px left of CX (side=-1)."""
@@ -118,7 +124,8 @@ def design_ice(S):
     return S
 
 if os.environ.get('ICE_ONLY'):
-    design_ice(BASE.copy()).convert('RGB').save('final/story-2027-ice.png'); print('final/story-2027-ice.png'); raise SystemExit
+    design_ice(BASE.copy()).convert('RGB').save('final/story-2027-ice.png'); print('final/story-2027-ice.png')
+    design_ice(BASE.copy(), slab=False).convert('RGB').save('final/story-2027-noslab.png'); print('final/story-2027-noslab.png'); raise SystemExit
 
 outs = []
 for k, fn in (('A', design_A), ('B', design_B), ('C', design_C)):
