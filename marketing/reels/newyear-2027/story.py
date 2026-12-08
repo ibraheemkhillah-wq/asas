@@ -122,7 +122,10 @@ def slab_texts(S):
         x = CX + G - bb[0] if side > 0 else CX - G - bb[2]
         S.alpha_composite(L, (int(x), top))
     put_side(post.styled(B.load_logo(320), 4), RY, +1)                                  # right: logo
-    put_side(post.contacts(34), RY + 2, -1)                                                 # left: contacts
+    if KIND == 'rock':                                                                    # smaller, closer to the divider,
+        G0 = G; G = 24; put_side(post.contacts(28), RY + 2, -1); G = G0                   #   clear of the rock's left edge
+    else:
+        put_side(post.contacts(34), RY + 2, -1)                                           # left: contacts
     ImageDraw.Draw(S).line((CX, RY - 55, CX, RY + 55), fill=(29, 69, 99, 150), width=3)         # divider exactly on the centre
     L = Fm.outline_text('من 1 يناير حتى 1 فبراير 2027   •   الأسعار وفق الشروط والأحكام', 26, WH, 4, MED)
     bb = L.getbbox(); S.alpha_composite(L, (int(CX - (bb[0] + bb[2]) / 2), int(LY - (bb[1] + bb[3]) / 2)))   # one line, ink centred on CX
