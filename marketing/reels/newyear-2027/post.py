@@ -17,13 +17,14 @@ def styled(L, stroke=4, alpha=170):                     # navy outline + soft dr
 
 def contacts(size=50):
     lay = Image.new('RGBA', (W, 200), (0, 0, 0, 0))
-    B.draw_contacts(ImageDraw.Draw(lay), lay, 40, B.F(B.CT_FONT, size), B.load_icons(size + 2), 84, size + 2)
+    B.draw_contacts(ImageDraw.Draw(lay), lay, 40, B.F(B.CT_FONT, size), B.load_icons(size + 2), int(size * 1.75), size + 2)
     return styled(lay.crop(lay.getbbox()), 3)
 
 bg = Image.open('src/post-usd27-left-clio-right.png').convert('RGBA')
 bg = bg.filter(ImageFilter.UnsharpMask(radius=2, percent=40, threshold=2))
-Fm.put(bg, Fm.chip('من 1 يناير حتى 1 فبراير 2027', 44, NAVY, WH), W / 2, 92)            # offer dates, top of the sky
-Fm.put(bg, Fm.outline_text('لعقود 10 أيام أو أكثر', 40, WH, 5), 300, 1160)                # small, under PER DAY
-C = contacts(40); Fm.put(bg, C, 800, 1165)                                                 # contacts under the car
-Fm.put(bg, Fm.outline_text('الأسعار وفق الشروط والأحكام', 28, WH, 4, 'NotoKufiArabic-Medium.ttf'), W / 2, 1300)
+Fm.put(bg, Fm.outline_text('لعقود 10 أيام أو أكثر', 40, WH, 5), 290, 1165)                # small, under PER DAY
+NOTE = lambda t: Fm.outline_text(t, 30, WH, 4, 'NotoKufiArabic-Medium.ttf')                # one small style for date + terms
+Fm.put(bg, NOTE('من 1 يناير حتى 1 فبراير 2027'), 250, 1262)                              # bottom left: offer dates
+Fm.put(bg, NOTE('الأسعار وفق الشروط والأحكام'), 250, 1308)                                #   and the terms under them
+C = contacts(32); Fm.put(bg, C, 815, 1283)                                                 # bottom right: contacts
 bg.convert('RGB').save('final/post-2027.png'); print('final/post-2027.png', C.size)
