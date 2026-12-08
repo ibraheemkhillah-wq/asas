@@ -117,7 +117,7 @@ def fit(t, size, col=WH, maxw=960, **k):
         if L.width - 180 <= maxw or size <= 36: return L
         size -= 2
 TX = {'smash': smash_text.two_tone(150)}                # v2: the user wants no other on-screen text
-CARDS = [('smash', IMPACT, IMPACT + 2.5, 360)]          # (key, in, out, centre-y)
+CARDS = [('smash', IMPACT, IMPACT + 5.0, 360)]          # (key, in, out, centre-y)
 def overlay(fr, t):
     for key, a, b, y in CARDS:
         if not (a <= t < b): continue
