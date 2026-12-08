@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
 from PIL import Image, ImageFilter
 import frames as Fm
 W, H = 1080, 1920
-SIZE, GAP, CY = 112, -30, 352          # text centre y: sky between the crop top (285) and the roof/sign (~500)
+SIZE, GAP, CY = 112, -30, 135          # text centre y: high in the sky, where the user marked it (above the grid crop)
 
 def one_line(size):
     a = Fm.outline_text('حطّمنا', size, Fm.OR, stroke=9); b = Fm.outline_text('الأسعار!', size, Fm.WH, stroke=9)
