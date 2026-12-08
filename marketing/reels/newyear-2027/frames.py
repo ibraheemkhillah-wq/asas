@@ -81,14 +81,14 @@ def snowflakes(t, seed=3, n=170):
     return L
 
 # ---------------------------------------------------------------- type
-def outline_text(t, size, col=WH, stroke=7, font=B.AR_BLACK, rtl=True):
-    """House style: fill + navy outline + soft drop shadow (same as the other reels)."""
+def outline_text(t, size, col=WH, stroke=7, font=B.AR_BLACK, rtl=True, ol=None):
+    """House style: fill + navy outline (or `ol`) + soft drop shadow (same as the other reels)."""
     f = F(font, size); kw = dict(font=f, anchor='mm', **(AR if rtl else {}))
     bb = ImageDraw.Draw(Image.new('L', (4, 4))).textbbox((0, 0), t, stroke_width=stroke, **kw)
     w, h = bb[2] - bb[0] + 180, bb[3] - bb[1] + 180
     L = Image.new('RGBA', (w, h), (0, 0, 0, 0)); sh = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     ImageDraw.Draw(sh).text((w / 2, h / 2 + 8), t, fill=(10, 30, 50, 120), stroke_width=stroke + 6, stroke_fill=(10, 30, 50, 120), **kw)
-    ImageDraw.Draw(L).text((w / 2, h / 2), t, fill=col + (255,), stroke_width=stroke, stroke_fill=NAVY + (255,), **kw)
+    ImageDraw.Draw(L).text((w / 2, h / 2), t, fill=col + (255,), stroke_width=stroke, stroke_fill=(ol or NAVY) + (255,), **kw)
     sh = sh.filter(ImageFilter.GaussianBlur(12)); sh.alpha_composite(L); return sh
 
 def put(fr, L, cx, cy, alpha=1.0, scale=1.0, rot=0.0):

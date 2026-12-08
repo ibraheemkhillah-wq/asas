@@ -17,5 +17,8 @@ def one_line(size):
 
 bg = Image.open('src/office-usd27-perday.png').convert('RGBA').resize((W, H), Image.LANCZOS)
 bg = bg.filter(ImageFilter.UnsharpMask(radius=2, percent=50, threshold=2))
+import ice_pop                          # same pop as the post: edge, glow, glints on the ice $27 PER DAY
+bg = ice_pop.pop(bg, 'src/cover-ice-mask.png', 100, 980,
+                 [(323, 1040, 38), (575, 1078, 28), (872, 1080, 32), (290, 1470, 22), (930, 1480, 22), (470, 1290, 20)])
 Fm.put(bg, one_line(SIZE), W / 2, CY)
 bg.convert('RGB').save('final/cover-2027.png'); print('final/cover-2027.png')
