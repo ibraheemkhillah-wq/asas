@@ -158,14 +158,48 @@ E = {'title': fit('عرض 2027 الحصري', 104),
      'cont': contacts_white(),
      'date': chip_fit('من 1 يناير حتى 1 فبراير 2027', 48, NAVY),
      'note': Fm.outline_text('الأسعار حسب التوفّر · وفق الشروط والأحكام', 30, WH, 4, 'NotoKufiArabic-Medium.ttf')}
+def badge(r=270):                                         # v3: round orange price stamp (option 2), everything inside the circle
+    pad = 70; S = 2 * (r + pad); L = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    sh = Image.new('RGBA', (S, S), (0, 0, 0, 0)); ImageDraw.Draw(sh).ellipse((pad, pad + 16, S - pad, S - pad + 16), fill=(20, 40, 70, 110))
+    L.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)))
+    d = ImageDraw.Draw(L)
+    d.ellipse((pad - 10, pad - 10, S - pad + 10, S - pad + 10), fill=WH + (255,))
+    d.ellipse((pad, pad, S - pad, S - pad), fill=OR + (255,))
+    d.ellipse((pad + 22, pad + 22, S - pad - 22, S - pad - 22), outline=(255, 214, 186, 255), width=4)
+    c = S / 2
+    d.text((c, c - 0.56 * r), 'تبدأ من', font=B.F(B.AR_BLACK, int(0.19 * r)), fill=WH + (255,), anchor='mm', **Fm.AR)
+    d.text((c, c - 0.02 * r), '$27', font=B.F(B.LT_BOLD, int(0.80 * r)), fill=WH + (255,), anchor='mm', stroke_width=3, stroke_fill=NAVY + (255,))
+    d.text((c, c + 0.52 * r), 'باليوم', font=B.F(B.AR_BLACK, int(0.21 * r)), fill=WH + (255,), anchor='mm', **Fm.AR)
+    return L
+E['badge'] = badge(270)
+E['days'] = Fm.outline_text('لعقود 10 أيام أو أكثر', 36, WH, 4, 'NotoKufiArabic-Medium.ttf')
+STAMP = 0.40                                             # end-card time the stamp starts falling; it lands 0.16 s later
 def endcard(u):
     z = 1.0 + 0.03 * ease(u / 4.2); w, h = int(W / z), int(H / z)
-    fr = EBG.crop(((W - w) // 2, (H - h) // 2, (W - w) // 2 + w, (H - h) // 2 + h)).resize((W, H), Image.LANCZOS)
+    v = u - STAMP - 0.16; e = 14 * math.exp(-v / 0.12) if v >= 0 else 0.0          # the screen jolts when the stamp lands
+    ox, oy = e * math.sin(v * 80), e * math.cos(v * 61)
+    x0 = min(max((W - w) / 2 + ox, 0), W - w); y0 = min(max((H - h) / 2 + oy, 0), H - h)
+    fr = EBG.crop((int(x0), int(y0), int(x0) + w, int(y0) + h)).resize((W, H), Image.LANCZOS)
     def pop(L, y, d, s0=0.84):
         v = u - d
         if v > 0: Fm.put(fr, L, W / 2, y + 26 * (1 - ease(v / 0.25)), ease(v / 0.16), s0 + (1 - s0) * back(v / 0.32))
-    pop(E['title'], 380, 0.05); pop(E['price'], 570, 0.35); pop(E['days'], 740, 0.65)
-    ly = 990; pop(E['logo'], ly, 1.05, 0.92)
+    pop(E['title'], 250, 0.05)
+    v = u - STAMP                                        # stamp: falls from big and tilted, slams flat, a tiny squash, stays slightly tilted
+    if v > 0:
+        if v < 0.16: sc = 2.3 - 1.36 * (v / 0.16) ** 2; rot = -14 + 9 * (v / 0.16); al = min(1, v / 0.06)
+        else: q = v - 0.16; sc = 0.94 + 0.06 * (1 - math.exp(-q / 0.05)) + 0.02 * math.exp(-q / 0.08) * math.sin(q * 60); rot = -5; al = 1
+        Fm.put(fr, E['badge'], W / 2, 640, al, sc, rot)
+        if v >= 0.16:                                    # a ring of snow dust puffs out where it lands
+            q = v - 0.16; a = max(0.0, 1 - q / 0.45)
+            if a > 0:
+                ring = Image.new('RGBA', (W, H), (0, 0, 0, 0)); rd = ImageDraw.Draw(ring); R0 = 290 + 160 * ease(q / 0.45)
+                for k in range(26):
+                    ang = k / 26 * 2 * math.pi; rr = R0 + 18 * math.sin(k * 7.3)
+                    x, y = W / 2 + math.cos(ang) * rr, 640 + math.sin(ang) * rr; s0 = 16 + 6 * math.sin(k * 3.1)
+                    rd.ellipse((x - s0, y - s0, x + s0, y + s0), fill=(255, 255, 255, int(200 * a)))
+                fr.alpha_composite(ring.filter(ImageFilter.GaussianBlur(9)))
+    pop(E['days'], 965, 0.85, 1.0)
+    ly = 1150; pop(E['logo'], ly, 1.05, 0.92)
     cy = ly + E['logo'].height / 2 + 40 + E['cont'].height / 2; pop(E['cont'], cy, 1.25, 0.95)
     pop(E['date'], cy + E['cont'].height / 2 + 95, 1.45)
     pop(E['note'], 1800, 1.7, 1.0)
@@ -254,8 +288,9 @@ def sfx():
     place(b, fade(load('s_smash.mp3', 3.1, 1.8), 0.02, 0.8), IMPACT + 0.55, -14)                # debris settling (slow-mo tail)
     place(b, fade(load('s_snow_brake.mp3', 19.55, 1.3), 0.05, 0.5), IMPACT + 0.9, -9)           # tyres crunch to a stop on snow
     place(b, fade(load('s_lock_beep.mp3', 2.82, 0.95), 0.003, 0.08), FLASH[0] - 0.1, -6)        # chirp-chirp with the two flashes
-    place(b, fade(load('s_shimmer.mp3', 10.05, 2.2), 0.002, 0.9), END0 + 0.4, -11)              # end card sparkle
-    place(b, fade(load('s_impacts.mp3', 6.02, 2.0), 0.002, 1.0), END0 + 0.42, -14)
+    place(b, fade(load('s_whoosh.mp3', 0.45, 0.5), 0.01, 0.1), END0 + STAMP - 0.25, -12)          # the stamp drops in
+    place(b, fade(load('s_impacts.mp3', 0.22, 1.6), 0.001, 0.8), END0 + STAMP + 0.10, -5)       # THUD as it lands
+    place(b, fade(load('s_shimmer.mp3', 10.05, 2.2), 0.002, 0.9), END0 + STAMP + 0.2, -13)      # end card sparkle
     return b
 
 MUSIC = {  # file, source start, loop?, note
