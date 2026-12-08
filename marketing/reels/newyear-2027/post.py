@@ -1,10 +1,29 @@
-"""Instagram post 1080x1350 for the New Year 2027 offer: grey Clio beside the ice $27 PER DAY (Canva MAHdK4-bRrg),
-plus a small line «لعقود 10 أيام أو أكثر» under PER DAY. usage: python3 post.py -> final/post-2027.png"""
+"""Instagram post 1080x1350 for the New Year 2027 offer: big ice $27 PER DAY on the left, grey Clio on the right
+(Canva MAHdK1Mw2XM), plus «لعقود 10 أيام أو أكثر», offer dates, contacts and the terms note in the house text style.
+usage: python3 post.py -> final/post-2027.png"""
 import os
 HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 import frames as Fm
-bg = Image.open('src/post-clio-usd27.png').convert('RGBA')
+B, WH, NAVY = Fm.B, Fm.WH, Fm.NAVY
+W, H = 1080, 1350
+
+def styled(L, stroke=4, alpha=170):                     # navy outline + soft drop shadow (same as the reel)
+    pad = 40
+    big = Image.new('RGBA', (L.width + 2 * pad, L.height + 2 * pad), (0, 0, 0, 0)); big.alpha_composite(L, (pad, pad)); A = big.split()[3]
+    ol = Image.new('RGBA', big.size, NAVY + (255,)); ol.putalpha(A.filter(ImageFilter.MaxFilter(2 * stroke + 1)))
+    sh = Image.new('RGBA', big.size, (10, 30, 50, 255)); sh.putalpha(A.filter(ImageFilter.MaxFilter(2 * stroke + 9)).filter(ImageFilter.GaussianBlur(12)).point(lambda v: int(v * alpha / 255)))
+    out = Image.new('RGBA', big.size, (0, 0, 0, 0)); out.alpha_composite(sh, (0, 8)); out.alpha_composite(ol); out.alpha_composite(big); return out
+
+def contacts(size=50):
+    lay = Image.new('RGBA', (W, 200), (0, 0, 0, 0))
+    B.draw_contacts(ImageDraw.Draw(lay), lay, 40, B.F(B.CT_FONT, size), B.load_icons(size + 2), 84, size + 2)
+    return styled(lay.crop(lay.getbbox()), 3)
+
+bg = Image.open('src/post-usd27-left-clio-right.png').convert('RGBA')
 bg = bg.filter(ImageFilter.UnsharpMask(radius=2, percent=40, threshold=2))
-Fm.put(bg, Fm.outline_text('لعقود 10 أيام أو أكثر', 40, Fm.WH, 5), 815, 1150)
-bg.convert('RGB').save('final/post-2027.png'); print('final/post-2027.png')
+Fm.put(bg, Fm.chip('من 1 يناير حتى 1 فبراير 2027', 44, NAVY, WH), W / 2, 92)            # offer dates, top of the sky
+Fm.put(bg, Fm.outline_text('لعقود 10 أيام أو أكثر', 40, WH, 5), 300, 1160)                # small, under PER DAY
+C = contacts(40); Fm.put(bg, C, 800, 1165)                                                 # contacts under the car
+Fm.put(bg, Fm.outline_text('الأسعار وفق الشروط والأحكام', 28, WH, 4, 'NotoKufiArabic-Medium.ttf'), W / 2, 1300)
+bg.convert('RGB').save('final/post-2027.png'); print('final/post-2027.png', C.size)
