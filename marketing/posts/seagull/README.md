@@ -16,3 +16,5 @@ the CALL RENT office, in the same sunny snowy Bosphorus scene as the New Year 20
   Plan: «النورس وصل لعنا» + tag @espressolabtr / @espressolab; keep it light, no mention of the governor or the criticism.
 - v4: GIANT seagull standing on our roof, neck down, holding a glossy red O ring above the full CALL RENT sign:
   `seagull-red-o-v4.png` (Canva MAHdOGppDBY, from the empty office MAHdEhmtZJk).
+- v5 (current): v4 without the Turkish flag: `seagull-red-o-v5-noflag.png` (Canva MAHdOCNJh78). Caption Arabic + Turkish
+  with @espressolabtr @espressolab tags: `CAPTION.md` (~1.9k chars, under Instagram's 2,200 limit).
