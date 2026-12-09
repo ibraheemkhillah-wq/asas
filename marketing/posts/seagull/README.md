@@ -5,3 +5,5 @@ the CALL RENT office, in the same sunny snowy Bosphorus scene as the New Year 20
 
 - `seagull-office-v1.png` (1080×1350): Canva generate-image (media MAHdOFF0JGY) from the empty office frame (MAHdEhmtZJk)
   + the grey Clio (MAHdEGZhVSo), my English prompt. Texts not added yet.
+- v1 rejected («مش حلوة»). v2 (user's idea): the seagull flies in from the side carrying the letter C of our sign, the sign
+  reads «ALL RENT» with the C missing: `seagull-letter-c-v2.png` (Canva MAHdOJHDI_o, from the empty office MAHdEhmtZJk).
