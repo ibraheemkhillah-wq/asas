@@ -10,3 +10,9 @@ the CALL RENT office, in the same sunny snowy Bosphorus scene as the New Year 20
 - v3 (user): the seagull STANDS on the roof edge above the sign, neck bent down, holding the C it pulled out:
   `seagull-standing-c-v3.png` (Canva MAHdOJVdhUQ, edited from v2). The user also wants to tie the idea to Espresso Lab
   and tag them (the link/handle still to confirm with the user).
+- Trend context (researched 2026-12-09): Espressolab put an 11.5 m seagull holding the red "O" of its logo on its Galata
+  store («It is not simit baby!»); the governor ordered it removed and it came down on 5 Dec 2026. Other brands
+  (e.g. abusaleh_tr «شفتوا مين وصل لعند أبو صالح؟») posted the seagull "arriving" at their shop with the red O.
+  Plan: «النورس وصل لعنا» + tag @espressolabtr / @espressolab; keep it light, no mention of the governor or the criticism.
+- v4: GIANT seagull standing on our roof, neck down, holding a glossy red O ring above the full CALL RENT sign:
+  `seagull-red-o-v4.png` (Canva MAHdOGppDBY, from the empty office MAHdEhmtZJk).
