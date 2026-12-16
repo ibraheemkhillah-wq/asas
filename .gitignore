@@ -1,2 +1,3 @@
 __pycache__/
 marketing/fleet/out/*.zip
+marketing/docs/receipts/out/
