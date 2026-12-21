@@ -436,6 +436,7 @@ def render(story_path, out):
     SECTION = ns.get('SECTION', 'news')
     os.makedirs(out, exist_ok=True)
     for i, sl in enumerate(ns['SLIDES'], 1):
+        SOURCE = sl.get('source', ns.get('SOURCE'))        # per-slide override ('' hides the source)
         cv = {'cover': cover, 'inner': inner, 'poll': poll, 'idea': idea, 'stats': stats, 'ask': ask}[sl['kind']](sl, i, len(ns['SLIDES']))
         if sl.get('credit') and sl['kind'] != 'idea':      # photo credit when the licence asks for one
             Draw(cv).text((W/2, 1294), sl['credit'], font=F(LT_TEXT, 19), fill=(INK_SOFT if light() else SOFT)+(255,), anchor='mm', direction='ltr', language='en')
