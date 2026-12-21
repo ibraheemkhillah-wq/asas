@@ -1,6 +1,6 @@
 """عندك فكرة: Toyota's story, from a loom maker to icons (dark carousel, 7 slides).
-Car photos: Wikimedia Commons (imported into Canva, background removed there), credited per slide.
-Studio and loom backgrounds: Canva AI. Composites by toyota_bgs.py."""
+Car photos: Wikimedia Commons via Canva, kept whole (shallow-focus grade, no cut-outs), credited per slide.
+Loom background: Canva AI. Grading by toyota_bgs.py."""
 # O, Wh, LOGONAVY are provided by news_carousel when the story is loaded.
 
 NAME = "idea-toyota-history"
