@@ -59,6 +59,13 @@ def single(name, out, top=S(176), bot=S(640), focus=0.5):
     cv = page(); photo(cv, (M, top, W - M, bot), name, focus=focus); cv.save(os.path.join(OUT, out), quality=94)
 
 
+def whole(name, out, top=S(176), bot=S(712)):
+    """The photo in full (no crop): card sized to the photo's own proportions, centred."""
+    cv = page(); im = Image.open(os.path.join(SRC, f'{name}.png')).convert('RGB')
+    h = bot - top; w = min(W - 2*M, round(h*im.width/im.height)); h = round(w*im.height/im.width)
+    x0 = (W - w)//2; photo(cv, (x0, top, x0 + w, top + h), name); cv.save(os.path.join(OUT, out), quality=94)
+
+
 def grid(out):
     """3 x 2 grid of 3:2 tiles, so the raised doors are never cropped."""
     cv = page(); gap = S(20)
@@ -86,7 +93,7 @@ if __name__ == '__main__':
     # every source is 3:2; cards stay close to that so the raised doors keep their full height
     single('e_cover', 'lam-1-cover.jpg', S(176), S(800), 0.5)
     single('p2', 'lam-2-start.jpg', S(176), S(640), 0.6)
-    single('v_c2', 'lam-3-reverse.jpg', S(176), S(712), 0.42)
+    whole('m_clean', 'lam-3-reverse.jpg')
     print('grid bottom', grid('lam-4-models.jpg'))
     single('e_p5', 'lam-5-identity.jpg', S(176), S(690), 0.45)
     single('e_cover', 'lam-6-ask.jpg', S(700), S(1232), 0.5)
