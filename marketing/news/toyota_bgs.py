@@ -94,6 +94,39 @@ def tile(name, w, h):
     return ph.crop((x0, y0, x0 + w, y0 + h))
 
 
+def cover_emblem():
+    """Cover: the Canva AI chrome emblem, set a little smaller and lower-key, with a spaced TOYOTA wordmark
+    on the floor line. The reflection is dimmed so the headline plates sit on calm dark."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'brand-kit'))
+    from brand import F, LT_BOLD
+    src = Image.open(os.path.join(SRC, 'emb-float.png')).convert('RGB')
+    s = 0.88; em = src.resize((round(src.width*s), round(src.height*s)), Image.LANCZOS)
+    ox, oy = (W - em.width)//2, -16
+    cv = np.broadcast_to(NAVY*0.55, (H, W, 3)).copy()
+    a = np.ones((em.height, em.width), np.float32); Fd = 160
+    r = lambda n: np.clip(np.minimum(np.arange(n), np.arange(n)[::-1])/Fd, 0, 1)
+    a *= r(em.width)[None, :]; a *= np.clip((em.height - np.arange(em.height))/Fd, 0, 1)[:, None]
+    e = arr(em)[-oy:]; a = a[-oy:, :, None]; h = min(e.shape[0], H)     # oy <= 0: top rows fall off the page
+    reg = cv[0:h, ox:ox + em.width]
+    cv[0:h, ox:ox + em.width] = e[:h]*a[:h] + reg*(1 - a[:h])
+    # dim the floor reflection below the horizon
+    ys = np.arange(H, dtype=np.float32)
+    dim = 1 - 0.62*np.clip((ys - 1330)/260, 0, 1)
+    cv = cv*dim[:, None, None] + NAVY*(1 - dim[:, None, None])*0.6
+    out = img(cv)
+    # spaced wordmark with a soft chrome gradient
+    f = F(LT_BOLD, 150); word = 'TOYOTA'; sp = 70
+    ws = [ImageDraw.Draw(out).textlength(ch, font=f) for ch in word]; tw = sum(ws) + sp*(len(word) - 1)
+    m = Image.new('L', (W, H), 0); dm = ImageDraw.Draw(m); x = (W - tw)/2; base = 1440
+    for ch, w_ in zip(word, ws): dm.text((x, base), ch, font=f, fill=255, anchor='ls'); x += w_ + sp
+    bb = m.getbbox(); g = np.linspace(1, 0, bb[3] - bb[1])[:, None]
+    chrome = np.zeros((H, W, 3), np.float32); chrome[...] = (150, 156, 166)
+    chrome[bb[1]:bb[3]] = (np.array((245, 246, 248))*g + np.array((150, 156, 166))*(1 - g))[:, None, :]
+    glow = m.filter(ImageFilter.GaussianBlur(24))
+    out = Image.composite(img(arr(out)*0 + (200, 60, 60)), out, glow.point(lambda v: v*0.18))
+    return Image.composite(img(chrome), out, m)
+
+
 def save(im, name):
     p = os.path.join(OUT, f'toy-{name}.jpg'); im.convert('RGB').save(p, quality=93); print(p)
 
@@ -101,7 +134,7 @@ def save(im, name):
 if __name__ == '__main__':
     for n, w in (('aa', 1760), ('corolla', 1840), ('gt', 1800), ('supra', 1700)):
         save(frame(n, w, W/2, 1420), n)
-    save(frame('gt', 1940, W/2, 1660), 'cover')
+    save(cover_emblem(), 'cover')
     # last slide: the four as a clean 2x2 grid of photographs over a blurred, dark backdrop
     cv = ImageEnhance.Brightness(frame('supra', 1700, W/2, 1420).filter(ImageFilter.GaussianBlur(50))).enhance(0.45)
     tw, th, gap, top = 940, 500, 40, 1500

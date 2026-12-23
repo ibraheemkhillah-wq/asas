@@ -10,8 +10,7 @@ SLIDES = [
     dict(kind='cover', bg='toy-cover.jpg', stack=[
         ('قصة تويوتا', LOGONAVY, Wh, 64),
         ('من آلة نسيج', Wh, LOGONAVY, 84),
-        ('إلى أشهر سيارات العالم', O, LOGONAVY, 64)],
-        credit='Photos: Mytho88 · Dinkun Chen (CC BY-SA)'),
+        ('إلى أشهر سيارات العالم', O, LOGONAVY, 64)]),
     dict(kind='inner', bg='toy-loom.jpg', chip='البداية',
          title=[('بدأت', Wh), ('بآلة نسيج', O)],
          body=[('أسّس', Wh), ('ساكيتشي تويودا', O), ('شركة لصناعة آلات النسيج الأوتوماتيكية، وفي عام', Wh), ('1933', O),
