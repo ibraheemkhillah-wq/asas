@@ -182,7 +182,7 @@ def bg(name):
     return im.crop((l, t, l+W*K, t+H*K))
 
 def cover(sl, page, total):
-    cv = bg(sl['bg']); grade(cv, 600, 0.90 if light() else 0.93); d = Draw(cv)
+    cv = bg(sl['bg']); grade(cv, sl.get('grade_from', 600), 0.90 if light() else 0.93); d = Draw(cv)
     chrome(cv, d, page, total)
     # stacked headline plates, right-aligned, bottom-up
     y = 1200 if SOURCE else 1235
@@ -203,7 +203,7 @@ def cover(sl, page, total):
     return cv
 
 def inner(sl, page, total):
-    cv = bg(sl['bg']); grade(cv, 480, 0.90 if light() else 0.94); d = Draw(cv)
+    cv = bg(sl['bg']); grade(cv, sl.get('grade_from', 480), 0.90 if light() else 0.94); d = Draw(cv)
     chrome(cv, d, page, total)
     pad = 34; boxw = R_ - M
     fb_ = F(CT_FONT, 40); blines, bsp = wrap(tokens(sl['body']), fb_, boxw - 2*pad); blh = 70
