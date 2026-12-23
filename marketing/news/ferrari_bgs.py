@@ -1,9 +1,10 @@
 """Backgrounds for the Ferrari 80th-anniversary news carousel (light, 2160x2700).
 
-usage: python3 ferrari_bgs.py <brand-kit dir> <new-emblem crop> <classic-shield crop> <out dir>
+usage: python3 ferrari_bgs.py <brand-kit dir> <new-emblem crop> <classic-shield crop> <out dir> [car crop]
 The two logo crops come from screenshots the user supplied. The new emblem (white on navy) is
 re-cut as a clean alpha mask and set crisp on a black card; the classic shield keeps its photo.
-Writes fer-1-cover.jpg and fer-2-compare.jpg (fer-3 / fer-4 are Canva photos).
+Writes fer-1-cover.jpg, fer-2-compare.jpg and, given a car crop (also from the user's screenshots),
+fer-3-ferrari.jpg: the car as a rounded photo card above the text panel. fer-4 is a Canva photo.
 """
 import sys, os
 import numpy as np
@@ -91,4 +92,7 @@ if __name__ == '__main__':
     d.ellipse((ax - S(30), ay - S(30), ax + S(30), ay + S(30)), fill=O)
     d.polygon([(ax - S(12), ay), (ax + S(8), ay - S(13)), (ax + S(8), ay + S(13))], fill=(255, 255, 255))
     cv.save(os.path.join(OUT, 'fer-2-compare.jpg'), quality=94)
+    if len(sys.argv) > 5:                                    # slide 3: the Ferrari as a photo card
+        cv = page(); photo_card(cv, (M, S(176), W - M, S(640)), sys.argv[5])
+        cv.save(os.path.join(OUT, 'fer-3-ferrari.jpg'), quality=94)
     print('ok')
