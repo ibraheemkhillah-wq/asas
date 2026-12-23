@@ -86,7 +86,7 @@ if __name__ == '__main__':
     # every source is 3:2; cards stay close to that so the raised doors keep their full height
     single('e_cover', 'lam-1-cover.jpg', S(176), S(800), 0.5)
     single('p2', 'lam-2-start.jpg', S(176), S(640), 0.6)
-    single('e_s3', 'lam-3-reverse.jpg', S(176), S(690), 0.5)
+    single('v_a', 'lam-3-reverse.jpg', S(176), S(690), 0.5)
     print('grid bottom', grid('lam-4-models.jpg'))
     single('e_p5', 'lam-5-identity.jpg', S(176), S(690), 0.45)
     single('e_cover', 'lam-6-ask.jpg', S(700), S(1232), 0.5)
